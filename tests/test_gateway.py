@@ -107,7 +107,7 @@ def test_typed_fallback(gateway):
     value, usage = gateway.structured(MESSAGES, RiskMention)
     assert value.mentions_ai and usage.fallback
     for client in gateway.clients.values():
-        client.bind_tools.assert_called_once_with([RiskMention])
+        client.bind_tools.assert_called_once_with([RiskMention], tool_choice="required")
 
 
 @pytest.mark.parametrize("calls", [

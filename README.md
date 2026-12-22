@@ -119,6 +119,82 @@ provider requests. Startup and local processing can increase total latency.
 See [LangChain integration](https://docs.langchain.com/oss/python/integrations/chat/litellm)
 and [LiteLLM routing](https://docs.litellm.ai/docs/router/learn/reliability).
 
+## Phase 4 · Local semantic search
+
+After Phase 2, build one FAISS index per filing. The first run needs the
+pinned MiniLM model in the Hugging Face cache or an internet connection.
+Cached runs work offline on CPU. No provider keys are used.
+
+```powershell
+uv sync --locked
+uv run --locked python -m filing_analyst.retrieval.dense build
+uv run --locked python -m filing_analyst.retrieval.dense search MSFT 2025 "What oversight is needed for agentic AI systems?" -k 3
+uv run --locked python -m filing_analyst.retrieval.dense search GOOG 2025 "How does reduced advertising spending affect revenue?" -k 3
+```
+
+Each result shows cosine similarity, a Phase 2 citation ID and a verbatim
+excerpt from the normalized filing. Scores measure similarity, not factual
+confidence. Only load locally built indexes. Rerun the build after changes
+to the parsed data, embedding model or chunking rules.
+
+## Phase 5 · Ask one filing a question
+
+Build the Phase 4 indexes and configure the Phase 3 credentials first.
+This command uses a live provider and sends the question and up to five
+public Item 1A excerpts. Avoid entering confidential information.
+
+```powershell
+uv run --locked python -m filing_analyst.rag.ask MSFT 2026 "What oversight may be required for autonomous agentic AI systems?"
+uv run --locked python -m filing_analyst.rag.ask GOOG 2025 "How does reduced spending by advertisers affect revenue?"
+uv run --locked pytest tests/test_rag.py -q
+```
+
+The JSON result contains claims, source quotes, citation IDs, normalized
+section offsets, SEC section links, retrieval and generation timings and
+gateway usage. Timings exclude loading the model and initializing clients.
+Overlapping chunks in the same passage merge before prompting. Use
+`-k 1` through `-k 5` to change the number of retrieved windows.
+
+- `answered` means every quotation occurs in its selected excerpt. A quote
+  match alone cannot establish that the claim follows from the quote.
+- `insufficient_evidence` means the retrieved excerpts did not yield an
+  answer. Information may occur elsewhere in the report.
+- `invalid_citation` withholds the entire draft if any citation fails.
+- `gateway_error` identifies an invocation or structured response failure.
+
+## Phase 6 · Vectorless retrieval
+
+Choose `--mode tree` to query a Phase 2 JSON filing without loading FAISS,
+Sentence Transformers or a dense index. The default remains `--mode dense`.
+Both modes use the Phase 3 gateway and Phase 5 citation checks.
+
+```powershell
+uv run --locked python -m filing_analyst.rag.ask MSFT 2026 "What oversight may be required for autonomous agentic AI systems?" --mode tree
+uv run --locked python -m filing_analyst.rag.ask GOOG 2025 "How does reduced spending by advertisers affect revenue?" --mode tree
+uv run --locked python -m filing_analyst.rag.ask MSFT 2026 "What oversight is described?" --mode tree --section-id "0001193125-26-323660:v1:1A:0068"
+uv run --locked pytest tests/test_tree.py -q
+```
+
+The first two commands can each consume up to three logical LLM calls
+plus gateway retries. The router sees a menu of topic and risk titles,
+selects up to three branches, then ranks previews from those branches.
+Only the final selected text reaches the answer prompt. The direct ID
+example skips navigation and still uses the answer model. A passage ID
+selects that exact passage. The Item root ID selects the introduction
+and topic headings up to the window limit.
+
+Both routes cap evidence at five windows and 1,000 word/punctuation
+units. This is a shared text limit, not a provider token count.
+The response includes navigation IDs, per-call model usage and timings.
+`reported_tokens` sums available completed navigation and generation
+calls. It excludes unreported failed attempts. Retrieval latency includes
+navigation, while generation latency measures the final answer call.
+Neither includes model initialization.
+
+An invalid or empty selection stops retrieval. Inspect
+`navigation.invalid_selection` to distinguish an invalid menu label from
+an empty selection. No silent fallback to vector search occurs.
+
 ## Problem Statement
 
 Corporate annual reports contain extensive risk disclosures that
@@ -190,8 +266,9 @@ initial implementation.
 - [x] SEC filing download and offline integrity checks
 - [x] Item 1A HTML parsing, hierarchical risk extraction and citation IDs
 - [x] LangChain and LiteLLM gateway with typed responses, retries and provider fallback
-- [ ] FAISS-based RAG
-- [ ] Vectorless RAG
+- [x] Local MiniLM embeddings and FAISS retrieval
+- [x] Context assembly and cited single-filing RAG answers
+- [x] Vectorless RAG with bounded tree navigation and cited answers
 - [ ] LangGraph agentic workflows
 - [ ] Year-over-year risk comparison engine
 - [ ] Guardrails and claim verification

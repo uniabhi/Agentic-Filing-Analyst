@@ -53,3 +53,12 @@ def read_manifest(path: Path = MANIFEST_PATH) -> list[Filing]:
     if not filings:
         raise ValueError("Empty manifest")
     return filings
+
+
+def resolve(ticker: str, year: int) -> Filing:
+    """Select a single fiscal period before either retrieval strategy runs."""
+    matches = [f for f in read_manifest()
+               if f.ticker == ticker.upper() and f.period_end[:4] == str(year)]
+    if len(matches) != 1:
+        raise ValueError("Select one available ticker and fiscal year in data/filings.csv")
+    return matches[0]

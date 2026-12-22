@@ -32,3 +32,34 @@
 - The live smoke check uses LangChain prompt templates and Pydantic tool schemas. The judge route receives the same extraction task as the generator. This checks model connectivity and output format only.
 - Both providers passed twice on 22 December 2026. The two end-to-end invocation times were 36,984 and 1,875 ms for Groq and 1,703 and 781 ms for Gemini. These samples include local processing and are insufficient for latency benchmarks.
 - Check failure handling offline by replacing LiteLLM's provider completion function. The pinned LangChain integration reads deprecated LiteLLM Router properties. Retest this integration when upgrading either dependency.
+
+## Phase 4 · Filing-scoped semantic retrieval
+
+- Use the CPU version of all-MiniLM-L6-v2 at the pinned revision in dense.py. Encode passages and queries with the same model and normalize both to unit length. IndexFlatIP then returns exact cosine similarity for this small corpus.
+- Keep headings searchable. Prefix body embeddings with the parent risk title if it fits in 80 tokens. Keep that prefix separate from the source excerpt. Split only inside one passage with a 30-token overlap and a 220-token cap including context and special tokens. Recheck each window after tokenization because splitting a word can change token counts.
+- Resolve ticker and fiscal year before searching a per-accession index. Store metadata as JSON. Check the parsed source fingerprint and FAISS digest before loading local artifacts. Regenerate files after changing the parser or chunking algorithm.
+- The four snapshot indexes contain 660 chunks. In the Microsoft FY2026 oversight query two nearby windows from one passage appear in the top three. Phase 5 should merge overlapping evidence before prompt assembly.
+
+## Phase 5 · Single-filing RAG
+
+- Restrict each query to one manifest entry, with at most five dense hits. Check every offset and excerpt against Phase 2. Merge overlapping windows only within a single citation, preserving gaps and the best score.
+- Live trials showed that generated quotes could add punctuation or ellipses. Assign short labels to spans inside the retrieved context. Let the model choose a label and copy the quote, offsets, link and citation ID in Python. Reject the whole draft for any unknown label.
+- Span boundaries use punctuation heuristics and may split abbreviations or end at a chunk boundary. Source fidelity does not prove that a quote supports a claim. Semantic checking and systematic evaluation remain separate phases.
+- Empty retrieval skips generation. An empty claim list means insufficient retrieved evidence. Provider failures and invalid citations return separate statuses. No similarity cutoff has been calibrated yet.
+
+## Phase 6 · Vectorless Item 1A navigation
+
+- The custom navigator reads Phase 2 JSON. It does not call PageIndex or reuse FAISS rankings. The first menu groups the 23–28 risk headings by topic. The second menu uses passage previews, including a query-related sentence when applicable. Window scores preserve selection order only.
+- Validate IDs against the menu for this filing at each step. Reject duplicate or unknown labels and excessive selections. Explicit IDs skip navigation. The final answer uses the same quote extraction and citation checks as dense mode.
+- Early live trials produced missing tool calls or invalid labels. Require tool use for structured requests and show an example key in the selection prompt. General tool invocation remains optional. Both Groq and Gemini subsequently completed navigation on the two filing questions and chose no section for the unrelated question.
+- The common generation cap is measured in words and punctuation. Token accounting uses provider reports separately. Preview truncation can hide evidence, so an empty selection is not proof of absence.
+
+### Live checks on 22 December 2026
+
+One run per question and mode using Groq GPT-OSS-20B for navigation and generation. Times sum retrieval and generation, excluding model initialization. Tokens sum reported input and output over successful calls. These checks cannot estimate population accuracy or latency percentiles.
+
+| Question | Dense ms / tokens | Tree ms / tokens | Observation |
+|---|---:|---:|---|
+| MSFT FY2026 oversight for autonomous agentic AI | 1,132 / 1,408 | 4,223 / 2,691 | Both cited passage 0068 |
+| GOOG FY2025 effect of lower advertiser spending | 966 / 1,076 | 2,455 / 3,404 | Dense used 0003 and 0023. Tree used 0003 alone |
+| MSFT FY2025 cafeteria menu for tomorrow | 815 / 1,142 | 1,226 / 1,073 | Both abstained. Tree stopped after its first router call |

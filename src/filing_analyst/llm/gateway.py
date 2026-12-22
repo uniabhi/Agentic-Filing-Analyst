@@ -94,7 +94,7 @@ class Gateway:
 
     def invoke(self, messages: list[BaseMessage], *, role: Role = "generator",
                tools: list[BaseTool | type[BaseModel]] | None = None,
-               direct: bool = False) -> Reply:
+               direct: bool = False, require_tool: bool = False) -> Reply:
         """Direct diagnostics and judge calls never silently switch providers."""
         primary = self.settings.primary(role)
         fallback = self.settings.fallback_model
@@ -106,7 +106,8 @@ class Gateway:
         for model in routes:
             client = self.clients[model]
             if tools:
-                client = client.bind_tools(tools)
+                client = (client.bind_tools(tools, tool_choice="required")
+                          if require_tool else client.bind_tools(tools))
             for attempt in range(2 if model == primary and not direct else 1):
                 attempts += 1
                 try:
@@ -132,7 +133,7 @@ class Gateway:
 
     def structured(self, messages: list[BaseMessage], schema: type[Schema], *,
                    role: Role = "generator", direct: bool = False) -> tuple[Schema, Usage]:
-        reply = self.invoke(messages, role=role, tools=[schema], direct=direct)
+        reply = self.invoke(messages, role=role, tools=[schema], direct=direct, require_tool=True)
         calls = reply.message.tool_calls
         if (reply.message.invalid_tool_calls or len(calls) != 1
                 or calls[0]["name"] != schema.__name__):

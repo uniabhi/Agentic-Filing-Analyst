@@ -1,0 +1,58 @@
+"""Validate retrieved offsets and combine overlapping windows in relevance order."""
+
+import json
+from dataclasses import dataclass
+
+from filing_analyst.ingestion.parse import OUTPUT
+
+
+@dataclass(frozen=True)
+class Evidence:
+    citation_id: str
+    text: str
+    start: int
+    url: str
+    score: float
+
+
+def read_source(item):
+    path = OUTPUT / item.ticker / f"{item.accession}.json"
+    source = json.loads(path.read_bytes())
+    if any(source["filing"][key] != getattr(item, key)
+           for key in ("ticker", "period_end", "accession", "download_url")):
+        raise ValueError("Parsed document does not match requested filing")
+    if source["section_url"].split("#")[0] != item.download_url:
+        raise ValueError("Invalid section link")
+    return source
+
+
+def aggregate(hits, source):
+    rows = {p["id"]: p for p in source["passages"]}
+    groups = {}
+    for score, doc in hits:
+        meta = doc.metadata
+        cid = meta["citation_id"]
+        row = rows.get(cid)
+        if row is None or meta["accession"] != source["filing"]["accession"]:
+            raise ValueError("Evidence outside the selected filing")
+        start, end = meta["start"], meta["end"]
+        if not row["start"] <= start < end <= row["end"]:
+            raise ValueError("Invalid source offsets")
+        text = row["text"][start - row["start"]:end - row["start"]]
+        if text != doc.page_content:
+            raise ValueError("Index text differs from the filing")
+        groups.setdefault(cid, []).append((start, end, score))
+
+    evidence = []
+    for cid, windows in groups.items():
+        merged = []
+        for start, end, score in sorted(windows):
+            if merged and start <= merged[-1][1]:
+                left, right, best = merged.pop()
+                start, end, score = left, max(end, right), max(score, best)
+            merged.append((start, end, score))
+        row = rows[cid]
+        for start, end, score in merged:
+            text = row["text"][start - row["start"]:end - row["start"]]
+            evidence.append(Evidence(cid, text, start, source["section_url"], score))
+    return sorted(evidence, key=lambda e: e.score, reverse=True)
