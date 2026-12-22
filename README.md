@@ -6,6 +6,49 @@ generating structured research reports with verifiable citations.
 
 > Project Status: Under Development
 
+## Local setup
+
+From the repository root, use UV to create the Python 3.11 environment
+and run the offline setup tests.
+
+```powershell
+uv sync --locked
+uv run --locked pytest -q
+```
+
+Phase 0 requires no API keys or filing downloads. The package reads
+`LOG_LEVEL` from the process environment and defaults to `INFO`.
+The example environment file lists placeholders for later phases.
+
+See the [master specification](docs/Filing_Change_Analyst_Master_Spec.pdf),
+[build plan](docs/BUILD_PLAN.md), [decision log](docs/decisions.md)
+and [filing manifest](data/filings.csv).
+
+## Phase 1 · Acquire SEC filings
+
+Copy `.env.example` to `.env` if you have no local settings yet. Set
+`SEC_USER_AGENT` to your contact email, optionally prefixed by a project name
+and a space. The default prefix is Agentic Filing Analyst. The downloader sends this header to SEC as described in
+[EDGAR access guidance](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data).
+An existing process environment setting takes priority.
+
+```powershell
+uv run --locked python -m filing_analyst.ingestion.download
+uv run --locked python -m filing_analyst.ingestion.download --offline
+```
+
+The first command downloads missing primary HTML documents. The second
+checks local files without network access. Expect four filings totaling
+21,888,411 bytes. Run one downloader at a time. Each process starts at
+most one request per second. For transient failures it retries twice.
+If SEC refuses access, check the contact and pause before trying again.
+
+Each `data/raw/<ticker>/<accession>/` directory contains HTML and a JSON
+record with the manifest fields, UTC download time and SHA-256 digest.
+On validation failure, inspect the affected file and its metadata.
+Move the affected accession directory aside before downloading a fresh copy.
+Never commit the local settings or raw cache.
+
 ## Problem Statement
 
 Corporate annual reports contain extensive risk disclosures that
@@ -73,8 +116,9 @@ initial implementation.
 
 ## Development Roadmap
 
-- [ ] Project setup and configuration
-- [ ] SEC filing ingestion and preprocessing
+- [x] Project setup and configuration
+- [x] SEC filing download and offline integrity checks
+- [ ] HTML parsing and preprocessing
 - [ ] LLM gateway implementation
 - [ ] FAISS-based RAG
 - [ ] Vectorless RAG
