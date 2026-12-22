@@ -49,6 +49,39 @@ On validation failure, inspect the affected file and its metadata.
 Move the affected accession directory aside before downloading a fresh copy.
 Never commit the local settings or raw cache.
 
+## Phase 2 · Extract Item 1A risk factors
+
+After downloading the snapshot, run the parser from the repository root.
+It verifies the local cache and runs offline without model keys.
+
+```powershell
+uv run --locked python -m filing_analyst.ingestion.parse
+uv run --locked pytest -q
+```
+
+Open `data/parsed/v1/review.md` to compare headings and first-paragraph
+excerpts with the linked SEC sections. The parser also writes one JSON file
+per filing under `data/parsed/v1/<ticker>/<accession>.json`. Generated files
+stay local. Four integration tests skip when the corresponding raw HTML is
+unavailable. Fixture tests run on a fresh checkout.
+
+| Issuer | Period end | Topics | Risk headings | Body paragraphs including introduction |
+|---|---|---:|---:|---:|
+| Microsoft | 2025-06-30 | 7 | 23 | 80 |
+| Microsoft | 2026-06-30 | 7 | 26 | 91 |
+| Alphabet | 2024-12-31 | 5 | 28 | 116 |
+| Alphabet | 2025-12-31 | 5 | 28 | 116 |
+
+Each document stores its filing metadata, source digest, section URL, topic
+tree and ordered passages. Topic and risk IDs resolve to heading passages.
+Each risk lists its subheadings and body paragraphs in reading order.
+The ID combines accession, parser version, Item and passage ordinal.
+Offsets are zero-based Python character positions with an exclusive end
+in the passage texts joined by one newline. They refer to normalized text.
+
+These counts describe headings in the pinned filings. Determining whether
+a risk is new, removed or reworded requires a separate comparison step.
+
 ## Problem Statement
 
 Corporate annual reports contain extensive risk disclosures that
@@ -118,7 +151,7 @@ initial implementation.
 
 - [x] Project setup and configuration
 - [x] SEC filing download and offline integrity checks
-- [ ] HTML parsing and preprocessing
+- [x] Item 1A HTML parsing, hierarchical risk extraction and citation IDs
 - [ ] LLM gateway implementation
 - [ ] FAISS-based RAG
 - [ ] Vectorless RAG

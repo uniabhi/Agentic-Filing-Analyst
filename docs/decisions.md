@@ -15,3 +15,11 @@
 - Use one synchronous HTTPX client with a one-second interval and bounded retries. Reject redirects so the contact header stays on the approved host. Stop on a 403. Respect Retry-After and abort long waits.
 - Check file length against the manifest and inspect HTML markers before writing. A local SHA-256 digest detects later changes but cannot independently authenticate the first download. Each file is replaced atomically. A missing sidecar triggers a fresh download.
 - Offline tests use synthetic HTML and HTTPX MockTransport. All four live downloads passed a subsequent offline check. Each response included a 110-byte trailing script. Remove only a matching delivery script that accounts for the exact size difference. Record both received and saved hashes in metadata.
+
+## Phase 2 · Item 1A extraction
+
+- Use BeautifulSoup with the lxml HTML parser. Preserve visible inline XBRL and split words across adjacent spans. Remove hidden facts, scripts and recurring page labels. Require a single substantive Item 1A to Item 1B interval outside tables.
+- Microsoft uses uppercase category titles and often combines a bold heading with its first paragraph. Alphabet uses bold categories and bold-italic risk headings. Keep Microsoft's bold-italic subheadings and inline regulatory labels inside their parent risk.
+- Join likely sentence continuations across page breaks using punctuation and bullet boundaries. This heuristic and the style rules are specific to the four snapshot documents. Validate new layouts before extending coverage.
+- Keep a single ordered passage list with typed heading and paragraph entries. The tree references those entries by ID. Section URLs open the Item, and local IDs resolve individual excerpts. Bump the parser version if segmentation changes so citations remain reproducible.
+- Validate the snapshot against independently selected XPath text blocks after excluding page labels, whitespace and bullet marks. Check topic counts, first and last passages, linked anchors and tree references. These checks do not establish semantic risk matching accuracy.
