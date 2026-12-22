@@ -82,6 +82,43 @@ in the passage texts joined by one newline. They refer to normalized text.
 These counts describe headings in the pinned filings. Determining whether
 a risk is new, removed or reworded requires a separate comparison step.
 
+## Phase 3 · LangChain and LiteLLM gateway
+
+Run `uv sync --locked` after pulling this phase. The offline tests use
+simulated providers and need no API keys. To check live model access,
+set `GROQ_API_KEY` and `GOOGLE_API_KEY` in the existing local `.env`.
+`GEMINI_API_KEY` is accepted if `GOOGLE_API_KEY` is unset.
+See [.env.example](.env.example) for optional model overrides.
+
+```powershell
+uv run --locked pytest tests/test_gateway.py -q
+uv run --locked python -m filing_analyst.llm.smoke
+```
+
+The second command makes two live calls using a synthetic sentence.
+It consumes provider quota. Each model must issue a tool call that passes
+strict Pydantic validation and matches the expected ticker and AI flag.
+The check disables retry and fallback so that a failing model is visible.
+No SEC filings are sent. The command exits with status 1 if either check fails.
+
+| Task | Default deployment | On transient failure |
+|---|---|---|
+| Generator, router, tool | `groq/openai/gpt-oss-20b` | One bounded retry, then Gemini |
+| Judge | `gemini/gemini-3.1-flash-lite` | One bounded retry, then report unavailability |
+
+Use `Gateway(Settings.from_env())` once per process. Pass LangChain messages
+to `invoke` for an AIMessage and usage or to `structured` with a Pydantic
+class for a validated object and usage. Tool calls are returned for validation.
+This layer does not execute external tools. Task roles select models only.
+Retrieval and claim evaluation are later milestones.
+
+Usage includes the selected model, attempts, fallback flag, elapsed milliseconds
+and token counts reported on the successful response. Elapsed time includes
+local processing and retry waits. The default 25-second timeout applies to
+provider requests. Startup and local processing can increase total latency.
+See [LangChain integration](https://docs.langchain.com/oss/python/integrations/chat/litellm)
+and [LiteLLM routing](https://docs.litellm.ai/docs/router/learn/reliability).
+
 ## Problem Statement
 
 Corporate annual reports contain extensive risk disclosures that
@@ -152,7 +189,7 @@ initial implementation.
 - [x] Project setup and configuration
 - [x] SEC filing download and offline integrity checks
 - [x] Item 1A HTML parsing, hierarchical risk extraction and citation IDs
-- [ ] LLM gateway implementation
+- [x] LangChain and LiteLLM gateway with typed responses, retries and provider fallback
 - [ ] FAISS-based RAG
 - [ ] Vectorless RAG
 - [ ] LangGraph agentic workflows

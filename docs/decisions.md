@@ -23,3 +23,12 @@
 - Join likely sentence continuations across page breaks using punctuation and bullet boundaries. This heuristic and the style rules are specific to the four snapshot documents. Validate new layouts before extending coverage.
 - Keep a single ordered passage list with typed heading and paragraph entries. The tree references those entries by ID. Section URLs open the Item, and local IDs resolve individual excerpts. Bump the parser version if segmentation changes so citations remain reproducible.
 - Validate the snapshot against independently selected XPath text blocks after excluding page labels, whitespace and bullet marks. Check topic counts, first and last passages, linked anchors and tree references. These checks do not establish semantic risk matching accuracy.
+
+## Phase 3 · LangChain and LiteLLM gateway
+
+- Use one in-process LiteLLM Router behind ChatLiteLLMRouter. Separate deployment aliases from task roles so the same model can serve several roles. Keys stay out of serialized settings. Preserve the existing GOOGLE_API_KEY configuration.
+- The application controls retry and fallback. Disable nested retries. Retry a temporary failure once with jitter. Skip the retry if Retry-After exceeds two seconds or cannot be interpreted. Credentials, invalid requests and malformed structured output fail immediately.
+- Keep the judge on its configured model. Later evaluations must compare actual generator and judge model IDs because a fallback to Gemini may leave both using the same model.
+- The live smoke check uses LangChain prompt templates and Pydantic tool schemas. The judge route receives the same extraction task as the generator. This checks model connectivity and output format only.
+- Both providers passed twice on 22 December 2026. The two end-to-end invocation times were 36,984 and 1,875 ms for Groq and 1,703 and 781 ms for Gemini. These samples include local processing and are insufficient for latency benchmarks.
+- Check failure handling offline by replacing LiteLLM's provider completion function. The pinned LangChain integration reads deprecated LiteLLM Router properties. Retest this integration when upgrading either dependency.
