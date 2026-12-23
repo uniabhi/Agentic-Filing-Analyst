@@ -1,0 +1,499 @@
+{
+  "run": "20261223T124116924083Z",
+  "settings": {
+    "live": true,
+    "answers": false,
+    "limit": 12
+  },
+  "dataset_sha256": "24c4ab77ceeb8e1b022cf03b118644ad9418617ef6c0057868fa134561bfce9c",
+  "sources": {
+    "0001652044-25-000014": "a70a2cc584744e7d678ec6c4fb669fa7c5c871861eb5820fb9de4357319db7d9",
+    "0001193125-26-323660": "4bcf2da2871acc19e32c5a62f36f6d83d6aae03cdc4aaa9a86a9a21ee8223f02",
+    "0000950170-25-100235": "99d693f6c1544144ebeee92954f151a85bc62111837530a42855953bc01d0bbe",
+    "0001652044-26-000018": "c2f6301004f35411a20611c14ff01d80a85c0bcbab6053c80d8cc7f6fc747161"
+  },
+  "planned_rows": 24,
+  "summary": {
+    "dense": {
+      "cases": 12,
+      "recall_at_5": {
+        "mean": 0.9167,
+        "n": 12
+      },
+      "mrr": {
+        "mean": 0.9167,
+        "n": 12
+      },
+      "context_precision": {
+        "mean": 0.2,
+        "n": 12
+      },
+      "context_recall": {
+        "mean": 0.9167,
+        "n": 12
+      },
+      "retrieval_ms": {
+        "mean": 24.5,
+        "n": 12
+      },
+      "status": {
+        "retrieved": 12
+      },
+      "judge_status": {}
+    },
+    "tree": {
+      "cases": 12,
+      "recall_at_5": {
+        "mean": 0.5,
+        "n": 12
+      },
+      "mrr": {
+        "mean": 0.5,
+        "n": 12
+      },
+      "context_precision": {
+        "mean": 0.4583,
+        "n": 12
+      },
+      "context_recall": {
+        "mean": 0.5,
+        "n": 12
+      },
+      "retrieval_ms": {
+        "mean": 4824,
+        "n": 11
+      },
+      "status": {
+        "retrieval_error": 1,
+        "retrieved": 11
+      },
+      "judge_status": {}
+    }
+  },
+  "rows": [
+    {
+      "id": "dev01",
+      "category": "factual",
+      "mode": "dense",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 0.2,
+      "status": "retrieved",
+      "retrieval_ms": 47,
+      "ranked_ids": [
+        "0001652044-25-000014:v1:1A:0040",
+        "0001652044-25-000014:v1:1A:0042",
+        "0001652044-25-000014:v1:1A:0043",
+        "0001652044-25-000014:v1:1A:0041",
+        "0001652044-25-000014:v1:1A:0045"
+      ]
+    },
+    {
+      "id": "dev01",
+      "category": "factual",
+      "mode": "tree",
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0,
+      "context_recall": 0.0,
+      "context_precision": 0.0,
+      "status": "retrieved",
+      "retrieval_ms": 2922,
+      "ranked_ids": [
+        "0001652044-25-000014:v1:1A:0109"
+      ],
+      "navigation_models": [
+        "groq/openai/gpt-oss-20b",
+        "groq/openai/gpt-oss-20b"
+      ]
+    },
+    {
+      "id": "dev02",
+      "category": "factual",
+      "mode": "dense",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 0.25,
+      "status": "retrieved",
+      "retrieval_ms": 15,
+      "ranked_ids": [
+        "0001193125-26-323660:v1:1A:0014",
+        "0001193125-26-323660:v1:1A:0068",
+        "0001193125-26-323660:v1:1A:0018",
+        "0001193125-26-323660:v1:1A:0021",
+        "0001193125-26-323660:v1:1A:0021"
+      ]
+    },
+    {
+      "id": "dev02",
+      "category": "factual",
+      "mode": "tree",
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0,
+      "context_recall": 0.0,
+      "context_precision": 0,
+      "status": "retrieved",
+      "retrieval_ms": 1516,
+      "ranked_ids": [],
+      "navigation_models": [
+        "groq/openai/gpt-oss-20b",
+        "groq/openai/gpt-oss-20b"
+      ]
+    },
+    {
+      "id": "dev03",
+      "category": "factual",
+      "mode": "dense",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 0.25,
+      "status": "retrieved",
+      "retrieval_ms": 15,
+      "ranked_ids": [
+        "0000950170-25-100235:v1:1A:0085",
+        "0000950170-25-100235:v1:1A:0077",
+        "0000950170-25-100235:v1:1A:0096",
+        "0000950170-25-100235:v1:1A:0074",
+        "0000950170-25-100235:v1:1A:0077"
+      ]
+    },
+    {
+      "id": "dev03",
+      "category": "factual",
+      "mode": "tree",
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0,
+      "context_recall": 0.0,
+      "context_precision": 0.0,
+      "status": "retrieved",
+      "retrieval_ms": 1047,
+      "ranked_ids": [
+        "0000950170-25-100235:v1:1A:0084"
+      ],
+      "navigation_models": [
+        "groq/openai/gpt-oss-20b",
+        "groq/openai/gpt-oss-20b"
+      ]
+    },
+    {
+      "id": "dev04",
+      "category": "factual",
+      "mode": "dense",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 0.25,
+      "status": "retrieved",
+      "retrieval_ms": 31,
+      "ranked_ids": [
+        "0001652044-26-000018:v1:1A:0070",
+        "0001652044-26-000018:v1:1A:0075",
+        "0001652044-26-000018:v1:1A:0065",
+        "0001652044-26-000018:v1:1A:0074",
+        "0001652044-26-000018:v1:1A:0074"
+      ]
+    },
+    {
+      "id": "dev04",
+      "category": "factual",
+      "mode": "tree",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 1.0,
+      "status": "retrieved",
+      "retrieval_ms": 5953,
+      "ranked_ids": [
+        "0001652044-26-000018:v1:1A:0070"
+      ],
+      "navigation_models": [
+        "gemini/gemini-3.1-flash-lite",
+        "groq/openai/gpt-oss-20b"
+      ]
+    },
+    {
+      "id": "dev05",
+      "category": "factual",
+      "mode": "dense",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 0.2,
+      "status": "retrieved",
+      "retrieval_ms": 31,
+      "ranked_ids": [
+        "0001652044-25-000014:v1:1A:0070",
+        "0001652044-25-000014:v1:1A:0072",
+        "0001652044-25-000014:v1:1A:0069",
+        "0001652044-25-000014:v1:1A:0071",
+        "0001652044-25-000014:v1:1A:0071"
+      ]
+    },
+    {
+      "id": "dev05",
+      "category": "factual",
+      "mode": "tree",
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0,
+      "context_recall": 0.0,
+      "context_precision": 0.0,
+      "status": "retrieved",
+      "retrieval_ms": 2532,
+      "ranked_ids": [
+        "0001652044-25-000014:v1:1A:0069"
+      ],
+      "navigation_models": [
+        "gemini/gemini-3.1-flash-lite",
+        "groq/openai/gpt-oss-20b"
+      ]
+    },
+    {
+      "id": "dev06",
+      "category": "factual",
+      "mode": "dense",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 0.2,
+      "status": "retrieved",
+      "retrieval_ms": 31,
+      "ranked_ids": [
+        "0001652044-25-000014:v1:1A:0112",
+        "0001652044-25-000014:v1:1A:0110",
+        "0001652044-25-000014:v1:1A:0111",
+        "0001652044-25-000014:v1:1A:0119",
+        "0001652044-25-000014:v1:1A:0109"
+      ]
+    },
+    {
+      "id": "dev06",
+      "category": "factual",
+      "mode": "tree",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 1.0,
+      "status": "retrieved",
+      "retrieval_ms": 4844,
+      "ranked_ids": [
+        "0001652044-25-000014:v1:1A:0112"
+      ],
+      "navigation_models": [
+        "gemini/gemini-3.1-flash-lite",
+        "groq/openai/gpt-oss-20b"
+      ]
+    },
+    {
+      "id": "dev07",
+      "category": "factual",
+      "mode": "dense",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 0.2,
+      "status": "retrieved",
+      "retrieval_ms": 16,
+      "ranked_ids": [
+        "0001652044-26-000018:v1:1A:0008",
+        "0001652044-26-000018:v1:1A:0012",
+        "0001652044-26-000018:v1:1A:0029",
+        "0001652044-26-000018:v1:1A:0016",
+        "0001652044-26-000018:v1:1A:0133"
+      ]
+    },
+    {
+      "id": "dev07",
+      "category": "factual",
+      "mode": "tree",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 0.5,
+      "status": "retrieved",
+      "retrieval_ms": 5187,
+      "ranked_ids": [
+        "0001652044-26-000018:v1:1A:0008",
+        "0001652044-26-000018:v1:1A:0012"
+      ],
+      "navigation_models": [
+        "gemini/gemini-3.1-flash-lite",
+        "gemini/gemini-3.1-flash-lite"
+      ]
+    },
+    {
+      "id": "dev08",
+      "category": "factual",
+      "mode": "dense",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 0.2,
+      "status": "retrieved",
+      "retrieval_ms": 32,
+      "ranked_ids": [
+        "0001652044-26-000018:v1:1A:0053",
+        "0001652044-26-000018:v1:1A:0051",
+        "0001652044-26-000018:v1:1A:0052",
+        "0001652044-26-000018:v1:1A:0001",
+        "0001652044-26-000018:v1:1A:0126"
+      ]
+    },
+    {
+      "id": "dev08",
+      "category": "factual",
+      "mode": "tree",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 1.0,
+      "status": "retrieved",
+      "retrieval_ms": 2203,
+      "ranked_ids": [
+        "0001652044-26-000018:v1:1A:0053"
+      ],
+      "navigation_models": [
+        "gemini/gemini-3.1-flash-lite",
+        "groq/openai/gpt-oss-20b"
+      ]
+    },
+    {
+      "id": "dev09",
+      "category": "factual",
+      "mode": "dense",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 0.25,
+      "status": "retrieved",
+      "retrieval_ms": 15,
+      "ranked_ids": [
+        "0000950170-25-100235:v1:1A:0053",
+        "0000950170-25-100235:v1:1A:0058",
+        "0000950170-25-100235:v1:1A:0056",
+        "0000950170-25-100235:v1:1A:0054",
+        "0000950170-25-100235:v1:1A:0058"
+      ]
+    },
+    {
+      "id": "dev09",
+      "category": "factual",
+      "mode": "tree",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 1.0,
+      "status": "retrieved",
+      "retrieval_ms": 8891,
+      "ranked_ids": [
+        "0000950170-25-100235:v1:1A:0053"
+      ],
+      "navigation_models": [
+        "gemini/gemini-3.1-flash-lite",
+        "gemini/gemini-3.1-flash-lite"
+      ]
+    },
+    {
+      "id": "dev10",
+      "category": "factual",
+      "mode": "dense",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 0.2,
+      "status": "retrieved",
+      "retrieval_ms": 31,
+      "ranked_ids": [
+        "0000950170-25-100235:v1:1A:0112",
+        "0000950170-25-100235:v1:1A:0105",
+        "0000950170-25-100235:v1:1A:0048",
+        "0000950170-25-100235:v1:1A:0113",
+        "0000950170-25-100235:v1:1A:0062"
+      ]
+    },
+    {
+      "id": "dev10",
+      "category": "factual",
+      "mode": "tree",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 1.0,
+      "status": "retrieved",
+      "retrieval_ms": 15125,
+      "ranked_ids": [
+        "0000950170-25-100235:v1:1A:0112"
+      ],
+      "navigation_models": [
+        "groq/openai/gpt-oss-20b",
+        "gemini/gemini-3.1-flash-lite"
+      ]
+    },
+    {
+      "id": "dev11",
+      "category": "factual",
+      "mode": "dense",
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0,
+      "context_recall": 0.0,
+      "context_precision": 0.0,
+      "status": "retrieved",
+      "retrieval_ms": 15,
+      "ranked_ids": [
+        "0001193125-26-323660:v1:1A:0021",
+        "0001193125-26-323660:v1:1A:0074",
+        "0001193125-26-323660:v1:1A:0068",
+        "0001193125-26-323660:v1:1A:0021",
+        "0001193125-26-323660:v1:1A:0079"
+      ]
+    },
+    {
+      "id": "dev11",
+      "category": "factual",
+      "mode": "tree",
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0,
+      "context_recall": 0.0,
+      "context_precision": 0.0,
+      "status": "retrieved",
+      "retrieval_ms": 2844,
+      "ranked_ids": [
+        "0001193125-26-323660:v1:1A:0020"
+      ],
+      "navigation_models": [
+        "groq/openai/gpt-oss-20b",
+        "groq/openai/gpt-oss-20b"
+      ]
+    },
+    {
+      "id": "dev12",
+      "category": "factual",
+      "mode": "dense",
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_recall": 1.0,
+      "context_precision": 0.2,
+      "status": "retrieved",
+      "retrieval_ms": 15,
+      "ranked_ids": [
+        "0001193125-26-323660:v1:1A:0112",
+        "0001193125-26-323660:v1:1A:0116",
+        "0001193125-26-323660:v1:1A:0114",
+        "0001193125-26-323660:v1:1A:0113",
+        "0001193125-26-323660:v1:1A:0117"
+      ]
+    },
+    {
+      "id": "dev12",
+      "category": "factual",
+      "mode": "tree",
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0,
+      "context_recall": 0.0,
+      "context_precision": 0,
+      "status": "retrieval_error"
+    }
+  ],
+  "label_status": "Provisional development set. No independent human review."
+}

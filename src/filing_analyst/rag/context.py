@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass
 
 from filing_analyst.ingestion.parse import OUTPUT
+from filing_analyst.guardrails.policy import check_evidence_text
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,12 @@ def read_source(item):
         raise ValueError("Parsed document does not match requested filing")
     if source["section_url"].split("#")[0] != item.download_url:
         raise ValueError("Invalid section link")
+    for row in source["passages"]:
+        check_evidence_text(row["text"])
+    for topic in source["tree"]["topics"]:
+        check_evidence_text(topic["title"])
+        for risk in topic["risks"]:
+            check_evidence_text(risk["title"])
     return source
 
 

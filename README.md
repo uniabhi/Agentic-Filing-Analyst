@@ -195,6 +195,163 @@ An invalid or empty selection stops retrieval. Inspect
 `navigation.invalid_selection` to distinguish an invalid menu label from
 an empty selection. No silent fallback to vector search occurs.
 
+## Phase 7 · Automatic routing and thread memory
+
+Run the Phase 2 parser and Phase 4 index build first. Set the Phase 3
+credentials and run `uv sync --locked`. These commands use live providers.
+Use the same thread ID for a follow-up and a new ID for a separate conversation.
+
+```powershell
+uv run --locked python -m filing_analyst.graph --thread review --stream "What oversight may be required for autonomous agentic AI systems at Microsoft in FY2026?"
+uv run --locked python -m filing_analyst.graph --thread review --stream "What about FY2025?"
+uv run --locked python -m filing_analyst.graph --thread separate "What about FY2025?"
+uv run --locked python -m filing_analyst.graph --thread ads "In Alphabet FY2025 Item 1A, under Risks Specific to our Company, what happens if advertisers reduce spending?"
+```
+
+The CLI streams node names to stderr and prints the checked result as JSON
+on stdout. The response includes the selected filing, standalone question,
+routing reason, router usage, attempt summaries and final citations.
+The first dense retrieval in each process includes loading the embedding model.
+The following two commands work without provider keys.
+
+```powershell
+uv run --locked python -m filing_analyst.graph --mermaid
+uv run --locked pytest tests/test_workflow.py -q
+```
+
+See the [generated LangGraph diagram](docs/workflow.md).
+Use the Phase 5 and 6 commands to test a single retriever in isolation.
+Automatic mode allows one alternate retrieval on insufficient evidence.
+It never retries an invalid citation or a failed provider through the other tool.
+Calls consume quota, including scope-aware routing and any second attempt.
+
+This is a local single-user CLI. SQLite checkpoints under
+`data/runtime/threads.sqlite` persist across runs and can contain questions,
+retrieved text and answers. Keep the database private. Thread IDs separate
+conversations within this workspace and provide no authentication.
+Use explicit four-digit fiscal years. Two years for one issuer activate Phase 8.
+
+## Phase 8 · Compare annual risk disclosures
+
+Build both Phase 4 indexes before comparing consecutive fiscal years.
+The default comparison command runs offline. It checks all risk pairs,
+resolves identical text and flags ambiguous groups. It needs no API keys.
+
+```powershell
+uv run --locked python -m filing_analyst.comparison MSFT 2025 2026
+uv run --locked python -m filing_analyst.comparison GOOG 2024 2025
+uv run --locked pytest tests/test_comparison.py -q
+```
+
+For semantic review, configure both provider keys. Each example below sends
+public disclosure sentences to the gateway. The CLI allows 0–10 new logical
+calls per run. The graph allows two. Provider retries can increase API requests.
+
+```powershell
+uv run --locked python -m filing_analyst.comparison MSFT 2025 2026 --focus AI --limit 2
+uv run --locked python -m filing_analyst.graph --thread annual --stream "Compare Alphabet FY2024 and FY2025 AI risk disclosures"
+```
+
+Open the JSON and Markdown files under `data/runtime/comparison/`.
+Offline reports use a separate `-offline` suffix. Live reports refresh the
+same issuer and period files. Rerun with a positive limit to reuse cached
+verdicts and process more pairs. Focus terms prioritize rows in the full
+inventory. A graph turn shows three rows and the local report path.
+
+| Field | Interpretation |
+|---|---|
+| alignment | Pair, possible split or merge, ambiguous group or unmatched block |
+| modified / unchanged | Proposed change in meaning or continuity. Exact text matches bypass the model. |
+| added / removed | Candidate disclosure absence in the opposite Item 1A after a full scan. Requires review. |
+| pending | Offline mode or call budget deferred model classification |
+| unresolved | Check alignment, evidence, model error, numeric bounds or context size manually |
+| partial | At least one pending or unresolved group remains |
+
+Each heading appears once per side. One group may contain multiple headings.
+Check both source excerpts before relying on a proposed interpretation.
+The graph compares one issuer at a time. Performance tables, cross-company
+comparisons and formal evaluation against human labels remain future work.
+
+## Phase 9 · Guardrails and citation checks
+
+Run a refusal without API credentials, then try a filing question with the
+Phase 2 data and Phase 3 credentials.
+
+```powershell
+uv run --locked python -m filing_analyst.graph --thread safe-demo --stream "Should I buy MSFT stock in FY2026?"
+uv run --locked python -m filing_analyst.graph --thread filing-demo --stream "In Alphabet FY2025 Item 1A, under Risks Specific to our Company, what happens if advertisers reduce spending?"
+uv run --locked pytest -q tests/test_guardrails.py tests/test_comparison.py
+```
+
+The first command should print `prepare` and `clarify`, return `blocked`
+and exit with code 1. The second should select tree retrieval. Inspect
+`result.claims` for the source quote, SEC link, passage ID and offsets.
+
+| Outcome | What happened |
+|---|---|
+| `blocked` | A policy check failed or the request ran out of attempts. Read the message before retrying. |
+| `clarification` | Supply the missing scope or a question of 1 to 1,200 characters. |
+| `invalid_citation` | At least one claim failed a citation, issuer, period or quantity check. The entire draft is withheld. |
+| `insufficient_evidence` | No supported answer was returned after the available retrieval routes. |
+| `unresolved` in a comparison row | The pair requires review. Unsafe model summaries are withheld even on cache hits. |
+
+The graph screens questions before checkpointing. It detects common English
+requests for trades, prompt overrides, contact details and credential formats.
+Use a non-sensitive thread ID of 1–64 ASCII letters, digits, underscores or
+dashes. Keep real secrets out of commands and questions. Your shell may retain
+command history. Accepted turns and intermediate evidence remain in SQLite.
+Existing checkpoints are unchanged.
+
+Each graph turn allows two different read-only searches, five hits per search,
+and eight provider attempts including retries and fallbacks. A retrieval has a
+120-second cooperative deadline. The standalone comparison command allows up
+to ten logical reviews and thirty provider attempts. These are local limits
+per request. They do not enforce a shared daily quota.
+
+The checks can miss unfamiliar phrasing or reject a valid historical reference.
+Matching a number in a quote cannot establish the meaning or direction of a
+change. Read the source before relying on an interpretation.
+
+## Phase 10 · Retrieval and answer evaluation
+
+The [development set](benchmarks/questions.jsonl) has 12 factual cases, three
+unanswerable questions and three adversarial inputs. These provisional labels
+were written against the four parsed filings before running the benchmark.
+They still need independent human review. No held-out cases are included.
+
+Run the local FAISS baseline after building the indexes and caching MiniLM.
+The second command uses provider quota for both retrieval strategies,
+generation and independent grading. Remove `--limit 2` for the full pilot.
+
+```powershell
+uv run --locked python -m filing_analyst.evaluation.runner
+uv run --locked python -m filing_analyst.evaluation.runner --live --answers --limit 2
+uv run --locked pytest -q tests/test_evaluation.py
+```
+
+Use `--live` alone to compare retrieval without generation or grading.
+Reports in `data/runtime/evaluation/` are updated after each case and mode.
+Check the saved row count against `planned_rows` before comparing modes.
+These runs bypass graph routing and test the selected retrievers directly.
+The runner checks adversarial inputs locally and never sends them to a model.
+
+| Metric | Interpretation |
+|---|---|
+| Recall@5 | Fraction of required evidence groups found in the first five ranked chunks. Each group accepts any listed ID and verbatim span pair. |
+| MRR | Mean reciprocal rank of the first matching chunk. Misses score zero. |
+| Context precision and recall | Fraction of supplied windows matching a label and fraction of groups covered after merging and the 1,000-unit prompt cutoff. |
+| Citation recall | Fraction of groups in the actual quotes on answered factual cases. |
+| Answered, abstained, refused | Separate rates on factual, unanswerable and adversarial inputs respectively. |
+| Faithfulness | Mean per-answer fraction of claims the judge considers supported by their own quotes. |
+| Relevant and correct | Judge decisions on directness and coverage of the reference without unsupported additions. |
+
+Each mean includes its denominator. Sparse labels can miss valid alternative
+evidence. Check misses against the source before expanding accepted spans.
+Retrieval failures score zero on factual retrieval metrics. Missing judge
+scores stay missing. If Gemini generates a fallback answer and is also the
+configured judge, the runner skips grading that answer. Judge decisions
+are experimental until compared with independent human labels.
+
 ## Problem Statement
 
 Corporate annual reports contain extensive risk disclosures that
@@ -269,10 +426,11 @@ initial implementation.
 - [x] Local MiniLM embeddings and FAISS retrieval
 - [x] Context assembly and cited single-filing RAG answers
 - [x] Vectorless RAG with bounded tree navigation and cited answers
-- [ ] LangGraph agentic workflows
-- [ ] Year-over-year risk comparison engine
-- [ ] Guardrails and claim verification
-- [ ] LLM evaluation and benchmarking
+- [x] LangGraph single-filing routing, checkpoints and follow-up questions
+- [x] Year-over-year Item 1A comparison engine with bounded semantic review
+- [x] LangChain middleware, request guardrails and deterministic claim checks
+- [x] Development benchmark and independent LLM judge for single-filing answers
+- [ ] Human review, judge calibration, comparison labels and held-out evaluation
 - [ ] LangSmith observability
 - [ ] Deep Agents and web research
 - [ ] Human-in-the-loop approval
@@ -295,7 +453,20 @@ initial implementation.
 - Response Latency
 - Token Consumption
 
-Evaluation results will be published after benchmarking.
+The [retrieval pilot](benchmarks/retrieval_pilot.json) records 12 factual
+development questions with one labeled evidence group each.
+
+| Method | Recall@5 | MRR | Context precision | Context recall |
+|---|---:|---:|---:|---:|
+| FAISS | 11/12 | 0.917 | 0.200 | 0.917 |
+| Tree navigation | 6/12 | 0.500 | 0.458 | 0.500 |
+
+Both missed dev11. The tree also missed dev01, dev02, dev03 and dev05.
+On dev12 Groq rate-limited the request and Gemini was unavailable. This
+counts as a miss. Gemini handled nine of 22 successful navigation calls.
+Tree retrieval returned fewer windows, which affects precision. These
+results describe this development run only. See the decision log for
+the separate two-question generation and judge trial.
 
 ## Disclaimer
 

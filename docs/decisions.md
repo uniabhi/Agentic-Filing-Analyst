@@ -63,3 +63,37 @@ One run per question and mode using Groq GPT-OSS-20B for navigation and generati
 | MSFT FY2026 oversight for autonomous agentic AI | 1,132 / 1,408 | 4,223 / 2,691 | Both cited passage 0068 |
 | GOOG FY2025 effect of lower advertiser spending | 966 / 1,076 | 2,455 / 3,404 | Dense used 0003 and 0023. Tree used 0003 alone |
 | MSFT FY2025 cafeteria menu for tomorrow | 815 / 1,142 | 1,226 / 1,073 | Both abstained. Tree stopped after its first router call |
+
+## Phase 7 · Stateful single-filing routing
+
+- LangGraph owns the bounded workflow. A typed model decision proposes dense retrieval, tree navigation or clarification. The manifest sets the allowed company and fiscal year. Explicit Item 1A questions use the tree after checking for ambiguity.
+- The graph invokes one of two read-only LangChain tools with the validated filing scope. A separate node checks retrieved text against the parsed evidence before calling the shared Phase 5 generator. The model cannot choose arbitrary tools or file paths.
+- An empty answer permits one alternate retrieval. Provider failures, data errors and invalid citations stop the graph. No year comparison is inferred from two separate answers.
+- Short-term memory keeps the most recent answered question and scope, or an incomplete question awaiting clarification. Clear prior evidence and drafts on every turn. SQLite records graph history on disk, including intermediate state. A thread ID is local conversation state and must be paired with authorization before remote use.
+- The first live trial exposed a rejected tool request and an explicit Item question routed to dense search. Added an example decision and enforced the Item rule. The subsequent live trial resolved a Microsoft FY2026 question to passage 0068 and the FY2025 follow-up to passage 0062 after reopening SQLite. The same follow-up in a fresh thread requested clarification. The Alphabet FY2025 Item 1A question selected tree passage 0003.
+- The first dense attempt includes CPU encoder startup. Compare warmed queries separately from cold CLI starts. Routing and answer usage are reported separately. No new performance benchmark is claimed.
+
+## Phase 8 · Year-over-year risk comparison
+
+- Score the full cross-product of Item 1A inventories using stored, normalized MiniLM chunks. Score each direction by averaging the best opposite chunk for every window. Give each direction 35%, heading similarity 20% and heading word overlap 10%. Retain the union of both top-three lists as candidates.
+- Provisional matching rules use 0.68 for reciprocal pairs, 0.63 and 0.74 directional coverage for possible splits and merges, and a 0.03 ambiguity margin. These are engineering defaults awaiting development labels. Never use held-out examples to tune them.
+- Absence review checks the full opposing risk inventory and title terms against all opposing passages. Only very weak matches with sufficient title terms qualify as possible added or removed disclosures. Missing-side evidence stays empty. Absence in text cannot establish that business exposure disappeared.
+- Paired risk menus keep headings and omit matching sentences with multiplicity. A 13,000-character prompt cap sends oversized pairs to review. The model selects one older and one newer sentence. Python copies the text and normalized offsets. Reject invalid labels and unsupported numbers. A pair of percentage bounds cannot establish the direction of a change in the underlying share.
+- Successful semantic decisions are cached by source hashes, model settings, prompt and evidence. Failed pairs move behind unprocessed groups on subsequent runs. Retain partial reports and keep model interpretations flagged for human verification. A change in wording alone may still yield a false positive.
+- The report is an inventory of Item 1A disclosure changes. Query terms affect ordering. They do not filter out the rest of the filing. LangGraph displays a small preview and writes the full report locally.
+
+## Phase 9 · Guardrails and middleware
+
+- The synchronous graph wrapper screens input before LangGraph can persist the initial turn. Only the question enters from the caller. A rejected question becomes an empty string and a fixed reason code. Tests exercise both invoke and stream with a real temporary SQLite database.
+- The custom StateGraph explicitly calls LangChain before-agent and after-agent hooks through an adapter. It rechecks follow-ups, router rewrites and generated statements. Only state updates and values are exposed through the wrapper because raw model streams can contain unverified drafts.
+- The manifest and the tool map control access. Each retrieval mode may run once. Reject more than five hits or more than 8,000 characters in a hit. Screen parsed passages and tree headings before model use. A single suspect passage can block the filing. Local artifacts and the configured clients still require a trusted environment.
+- Context-local counters include provider retries and fallback attempts. Nested calls share the same counters. A cooperative deadline rejects late tool results and stops subsequent attempts. Running CPU work may finish after the deadline. Provider requests also use the gateway timeout.
+- For single-filing answers check each issuer and year recognized by the scope parser and compare quantities against the selected quote and period. Only Python assembles source links and offsets. Keep both citations for comparisons and recheck cached summaries before display. Flag unsafe comparisons for review.
+- Deterministic checks cannot verify semantic entailment or cover every sensitive input. Phase 10 will evaluate unsupported interpretations against human labels. This phase introduces no extra judge calls.
+
+## Phase 10 · Development benchmark
+
+- The first slice contains 12 factual questions with exact source anchors and six abstention or refusal cases. Labels are provisional. Reserve the human-reviewed test split, change alignments and multi-step cases for separate work. Keep risk families together when assigning splits.
+- Compare the raw first five hits before merging. Evaluate context separately using the shared generator sentence menu. A different window of the same paragraph cannot earn credit unless it contains the labeled span. The dataset currently has a single anchor per fact, so alternative support may be undercounted.
+- Run the judge on completed factual answers inside the evaluation runner. Gemini receives each claim with its quote and a separate reference for correctness. A missing grade, inconsistent claim count or same-model fallback does not earn a score. This diagnostic does not change the online answer.
+- A two-question live trial used Groq GPT-OSS-20B and Gemini 3.1 Flash Lite. Gemini accepted both dense answers. The tree route abstained once. For dev01 it cited Alphabet FY2024 paragraph 0109, which lists tax exposures, and asserted that these could prevent cash repatriation. The judge marked the answer relevant but unsupported and incorrect. Paragraph 0040 explicitly mentions exchange controls. Retain this failure for review.

@@ -11,6 +11,8 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.tools import BaseTool
 from pydantic import BaseModel, ValidationError
 
+from filing_analyst.guardrails.budget import consume
+
 from .settings import Role, Settings
 
 LOG = logging.getLogger(__name__)
@@ -109,6 +111,7 @@ class Gateway:
                 client = (client.bind_tools(tools, tool_choice="required")
                           if require_tool else client.bind_tools(tools))
             for attempt in range(2 if model == primary and not direct else 1):
+                consume("providers")
                 attempts += 1
                 try:
                     message = client.invoke(messages)
