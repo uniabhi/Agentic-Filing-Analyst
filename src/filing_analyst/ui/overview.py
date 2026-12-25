@@ -1,4 +1,5 @@
 """Display counts derived from the current filing manifest and saved jobs."""
+from base64 import b64encode
 from html import escape
 from math import ceil
 
@@ -17,9 +18,12 @@ ICONS = {
 
 
 def glyph(name, color):
-    return (f'<span class="glyph" style="background:{color}12;color:{color}">'
-            '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-            f'stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">{ICONS[name]}</svg></span>')
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" '
+           f'fill="none" stroke="{color}" stroke-width="1.8" stroke-linejoin="round" '
+           f'stroke-linecap="round">{ICONS[name]}</svg>')
+    encoded = b64encode(svg.encode()).decode()
+    return (f'<span class="glyph" style="background:{color}12">'
+            f'<img alt="" src="data:image/svg+xml;base64,{encoded}"></span>')
 
 
 def tag(status):
@@ -67,7 +71,8 @@ def overview(filings, runs, go):
         title("Research overview", "Explore risk disclosures in SEC 10-K filings · Item 1A")
     right.button("Ask a question", icon=":material/arrow_forward:", icon_position="right",
                  type="primary", width="stretch", on_click=go, args=("Ask filings",))
-    complete = all(f["risk_count"] is not None for f in filings)
+    complete = bool(filings) and all(f.get("risk_count") is not None and
+                                    f.get("passage_count") is not None for f in filings)
     counts = [len(set(f["ticker"] for f in filings)), len(filings)]
     counts.extend(sum(f[k] for f in filings) if complete else "—" for k in ("risk_count", "passage_count"))
     cards = "".join(

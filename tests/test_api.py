@@ -46,6 +46,39 @@ def test_health_docs_and_auth(app):
         assert all(f["item"] == "1A" and f["url"].startswith("https://www.sec.gov/") for f in filings)
 
 
+def test_filing_counts_are_optional_and_tolerate_missing_sources(client, monkeypatch):
+    source = Mock(side_effect=[{"passages": [1, 2, 3], "tree": {"topics": [{"risks": [1, 2]}]}},
+                               FileNotFoundError(), KeyError(), ValueError()])
+    monkeypatch.setattr("filing_analyst.api.main.read_source", source)
+    assert all(f["risk_count"] is None for f in client.get("/filings").json())
+    source.assert_not_called()
+    first, *others = client.get("/filings?stats=true").json()
+    assert (first["risk_count"], first["passage_count"]) == (2, 3)
+    assert all(f["risk_count"] is None and f["passage_count"] is None for f in others)
+
+
+def test_run_list_scopes_and_summarizes_reviews(client):
+    pending = client.post("/research", json=PLAN).json()
+    assert client.get("/runs", headers=B).json() == []
+    assert client.get("/runs").json() == [{
+        "kind": "research", "status": "pending", "run_id": pending["run_id"],
+        "subject": "Microsoft competition",
+    }]
+
+
+def test_run_list_caps_results_in_creation_order(tmp_path):
+    app = create_app(root=tmp_path, keys=[])
+    with TestClient(app) as client:
+        ids = [str(uuid4()) for _ in range(22)]
+        for uid in ids:
+            app.state.jobs.write("local", Run(run_id=uid, kind="comparison", status="partial",
+                report={"ticker": "GOOG", "old_period": "2024-12-31", "new_period": "2025-12-31"}))
+        rows = client.get("/runs").json()
+        assert [r["run_id"] for r in rows] == ids[::-1][:20]
+        assert rows[0]["subject"] == "GOOG FY2024–2025"
+        assert "report" not in rows[0]
+
+
 def test_readiness_offline(client, monkeypatch):
     monkeypatch.setattr(services.Settings, "from_env", Mock(return_value=None))
     monkeypatch.setattr(services, "read_source", lambda _: {})

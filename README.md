@@ -6,6 +6,9 @@ generating structured research reports with verifiable citations.
 
 > Project Status: Under Development
 
+Open the [Streamlit dashboard](#phase-15--streamlit-dashboard) for a local
+demo of side-by-side disclosures, source passages and research approvals.
+
 ## Local setup
 
 From the repository root, use UV to create the Python 3.11 environment
@@ -503,11 +506,13 @@ with Ctrl+C. The launcher uses one Uvicorn worker on the loopback interface.
 | `GET /health` | Check the process without opening models or indexes. |
 | `GET /ready` | Validate model configuration, parsed filings and FAISS indexes locally. This does not test live credentials or embedding model downloads. |
 | `GET /filings` | List the pinned periods, accessions, parser version and SEC URLs. |
+| `GET /filings?stats=true` | Include heading and passage counts. Missing or invalid parsed files give null counts. |
 | `GET /evidence/{citation_id}` | Read a cited passage with its section path, offsets and URL. |
 | `POST /ask` | Ask a question, continue a thread or supply two independent issuer scopes. |
 | `POST /compare-years` | Queue a comparison. Zero model reviews by default. |
 | `POST /research` | Create a pending plan from issuer, topic and optional as_of date. |
 | `POST /research/{run_id}/approve` | Send the reviewed approval_digest and a decision of approve or reject. |
+| `GET /runs` | List this account's 20 newest runs without reports or approval digests. |
 | `GET /runs/{run_id}` | Inspect status, pending review or final JSON report. |
 | `GET /runs/{run_id}/events` | Follow status events. Reconnect with Last-Event-ID to skip prior transitions. |
 | `GET /runs/{run_id}/report` | Download the completed or partial Markdown report. |
@@ -572,6 +577,61 @@ Keep the server local. Public deployment still needs managed authentication,
 HTTPS, request-size limits and spend quotas.
 
 Run the offline tests with `uv run --locked pytest -q tests/test_api.py`.
+
+## Phase 15 · Streamlit dashboard
+
+Run `uv sync --locked` from the repository root. Use the Phase 1 and 2
+steps to download and parse the four filings. Prepare the Phase 4 indexes
+and configure model credentials before asking live questions.
+
+Keep two PowerShell terminals open in the repository root.
+
+**Terminal 1 — FastAPI**
+
+```powershell
+uv run --locked python -m filing_analyst.api
+```
+
+**Terminal 2 — Streamlit**
+
+```powershell
+uv run --locked streamlit run src/filing_analyst/ui/app.py
+```
+
+Open [Filing Analyst](http://127.0.0.1:8501) or inspect the
+[API docs](http://127.0.0.1:8000/docs). Stop each service with Ctrl+C.
+The dashboard uses the local API at `http://127.0.0.1:8000`. If you change
+the API port, set `$env:FILING_API_URL` in terminal 2 before starting
+Streamlit. Only point it at a trusted backend. The sidebar sends the
+optional **API access → Client key** to that server. Leave this field
+empty in local single-user mode. Never enter a provider key here.
+
+### Demo without new model or search calls
+
+1. **Overview** shows the filing library, counts and recent runs. The four
+   parsed filings contain 105 risk headings and 548 passages. Counts include
+   repeated disclosures. A dash indicates unavailable data.
+2. In **Compare years**, choose Microsoft FY2025–26, leave maximum new
+   model reviews at **0** and click **Compare filings**. The page checks
+   job status every two seconds. A partial report still lets you filter
+   groups, inspect evidence on both sides and download Markdown. Pending
+   groups do not establish a change.
+3. In **Research**, create a review plan. Inspect the dates, issuers, web
+   sources, expiry and budget. Choose **Reject plan** for the offline demo.
+   Approval requires both the confirmation checkbox and **Approve and start**.
+4. **Run history** can reopen a pending decision or a saved report after
+   a browser refresh. Use a full run ID for older results.
+5. **Evaluation** displays the saved 12-question development pilot even if
+   FastAPI is stopped. The chart measures retrieval on provisional labels.
+
+**Ask filings** uses model quota. Select one issuer or include a peer.
+For peer questions, omit years and company names from the question.
+Each scope has its own conversation in the current Streamlit session.
+Changing client keys clears the displayed history. Refreshing the browser
+starts a fresh UI session. API checkpoints remain on disk.
+
+Run `uv run --locked pytest -q tests/test_ui.py tests/test_api.py` for
+offline dashboard and HTTP tests. The tests use a temporary database.
 
 ## Problem Statement
 
@@ -657,7 +717,7 @@ initial implementation.
 - [x] Scoped Deep Agents delegation and dated issuer web research
 - [x] Persistent human approval, rejection, expiry and restart recovery
 - [x] FastAPI, Swagger UI, approval routes, queued runs and progress events
-- [ ] Streamlit dashboard
+- [x] Streamlit dashboard
 - [ ] Automated testing
 - [ ] Docker deployment
 - [ ] Performance benchmarking

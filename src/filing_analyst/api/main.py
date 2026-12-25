@@ -22,10 +22,10 @@ from filing_analyst.guardrails.policy import Blocked
 from filing_analyst.ingestion.manifest import read_manifest
 from filing_analyst.ingestion.parse import VERSION
 from filing_analyst.llm.settings import Settings
+from filing_analyst.rag.context import read_source
 from filing_analyst.research.approval import ApprovalError
 from .jobs import Busy, Conflict, Jobs, Missing
 from .schemas import Answers, Ask, Comparison, Decision, Evidence, Filing, Research, Run, RunSummary
-from filing_analyst.rag.context import read_source
 from .services import Invalid, Services, Unavailable, evidence, readiness
 
 
