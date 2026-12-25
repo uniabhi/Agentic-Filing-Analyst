@@ -16,16 +16,21 @@ def prose(value):
 
 def markdown(report):
     scope = report["scope"]
-    lines = ["# Item 1A research brief", "", report["notice"], "",
+    subjects = " / ".join(task["query"] for task in scope["tasks"])
+    lines = [f"# Item 1A research brief · {subjects}", "", report["notice"], "",
              f"**{report['status'].title()}** · Web publication cutoff {scope['web_published_through']}",
              "", "This review covers one matched risk per issuer. Check the excerpts before "
              "relying on a proposed interpretation. The cutoff applies only to external pages.",
-             "", "## SEC filing findings", ""]
+             ""]
+    if report.get("recovery"):
+        lines += ["The original search returned no eligible URL. External context below "
+                  "was recovered from a saved official issuer release.", ""]
+    lines += ["## SEC filing findings", ""]
     for row in report["rows"]:
         filing = row["filing"]
         lines += [f"### {row['ticker']} · {filing['status']}", ""]
         if "summary" in filing:
-            lines += [prose(filing["summary"]), ""]
+            lines += ["**Proposed reading of the quoted passages**", "", prose(filing["summary"]), ""]
         for year, key in zip(row["periods"], ("old_evidence", "new_evidence")):
             if ref := filing.get(key):
                 lines += [f"**FY{year}** [{ref['citation_id']}]({ref['url']})", "",
@@ -37,6 +42,8 @@ def markdown(report):
         lines += [f"### {row['ticker']} · {context['status'].replace('_', ' ')}", ""]
         if page := context.get("page"):
             lines += [f"[{prose(page['title'])}]({page['url']})", "",
+                      ("Source selected from the issuer release list." if page.get("discovery") == "issuer_release"
+                       else "Source discovered via Tavily."), "",
                       f"Published {page['published']} · Accessed {page['accessed']}", "",
                       "> " + prose(page["quote"]), ""]
     if report["status"] == "partial":

@@ -391,6 +391,58 @@ Inputs are empty. Raw prompts, drafts, quotes, thread IDs and error bodies
 are excluded. Local checkpoints and evaluation reports still contain text.
 Local trace files accumulate until removed.
 
+## Phase 12 · Deep Agents and web research
+
+Research is an explicit CLI workflow. Ordinary filing questions never call
+Tavily. Start with `uv sync --locked`, the parsed filings and their FAISS
+indexes. The preview works without credentials and makes no network calls.
+
+```powershell
+uv run --locked python -m filing_analyst.research MSFT ai-infrastructure --as-of 2026-12-25
+```
+
+Choose `MSFT`, `GOOG` or `both`. Topics are `ai-infrastructure`,
+`cybersecurity` and `competition`. Review the periods, query, permitted hosts
+and call limits. To decline, stop after the preview. To run, set
+`TAVILY_API_KEY` and the Phase 3 model credentials in your local `.env`.
+Paste the reviewed digest when prompted.
+
+```powershell
+$digest = Read-Host "Approved plan digest"
+uv run --locked python -m filing_analyst.research MSFT ai-infrastructure --as-of 2026-12-25 --approve $digest
+```
+
+The digest binds the CLI request to a preview. Repeating a command can
+spend quota again. Persistent one-time approval is planned for Phase 13.
+
+1. LangGraph schedules a filing specialist and, only with a usable pair,
+   a web specialist. Deep Agents supplies the delegation tool and a
+   temporary in-memory filesystem. No model receives shell or disk tools.
+2. The filing specialist selects one matched risk per issuer and compares
+   up to two topical sentences plus the heading on each side. Python
+   verifies the returned citation IDs, URLs, offsets and verbatim quotes.
+   Use the Phase 8 comparison command for the full risk inventory.
+3. The web specialist uses Tavily for URL discovery. It fetches up to two
+   pages from exact issuer hosts. Redirects, search snippets, missing dates
+   and pages published after the cutoff cannot provide evidence. For
+   Microsoft infrastructure research, a known investor release is also
+   eligible within the same fetch limit. Issuer material is background
+   and may repeat the SEC disclosure.
+4. Inspect the Markdown and JSON files under `data/runtime/research/`.
+   The publication cutoff applies to web pages only. Later edits to a page
+   may exist. Check both filing periods and treat potential tension,
+   missing sources and unranked pages as review items.
+
+The run permits one search per issuer, eight total filing and network
+operations, twelve model attempts including retries, an estimated 20,000
+input-unit allowance and a cooperative 120-second deadline. Input is
+reserved by UTF-8 byte length plus schema and message overhead. It is an
+estimate. Cache hits can reduce model calls. The clock cannot forcibly
+cancel an in-progress CPU operation.
+
+Run `uv run --locked pytest -q tests/test_research.py` for offline tests.
+See the [decision log](docs/decisions.md) for the live trial and its limits.
+
 ## Problem Statement
 
 Corporate annual reports contain extensive risk disclosures that
@@ -472,7 +524,7 @@ initial implementation.
 - [ ] Human review, judge calibration, comparison labels and held-out evaluation
 - [x] Local observability and optional LangSmith trace exporter
 - [x] Verify cloud ingestion and readback with workspace access
-- [ ] Deep Agents and web research
+- [x] Scoped Deep Agents delegation and dated issuer web research
 - [ ] Human-in-the-loop approval
 - [ ] FastAPI integration
 - [ ] Streamlit dashboard
