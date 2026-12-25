@@ -90,6 +90,7 @@ def reference_text(root):
                    if not re.fullmatch(r"\d+\.?|Table of Contents|PART I|Item 1A|Item 1B, 1C", t))
 
 
+@pytest.mark.local_corpus
 @pytest.mark.parametrize("item", read_manifest(), ids=lambda f: f"{f.ticker}-{f.period_end}")
 def test_cached_filing(item):
     path = RAW / item.ticker / item.accession / item.download_url.split("/")[-1]

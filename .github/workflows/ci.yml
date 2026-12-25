@@ -1,0 +1,51 @@
+name: Offline tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python 3.11 / Windows
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.6.11"
+          enable-cache: false
+
+      - name: Install Python and locked dependencies
+        run: |
+          uv python install 3.11
+          uv sync --locked --group dev
+
+      - name: Run offline regression tests with branch coverage
+        run: >-
+          uv run --offline --locked pytest -q -m "not local_corpus" --tb=short
+          --cov --cov-report=term --cov-report=xml:test-results/coverage.xml
+          --junitxml=test-results/junit.xml --cov-fail-under=80
+
+      - name: Save test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: offline-test-reports
+          path: test-results/*.xml
+          if-no-files-found: warn
+          retention-days: 7

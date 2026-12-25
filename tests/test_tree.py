@@ -137,6 +137,7 @@ assert not {"faiss", "sentence_transformers", "filing_analyst.retrieval.dense"} 
 """], check=True)
 
 
+@pytest.mark.local_corpus
 @pytest.mark.parametrize("item", read_manifest(), ids=lambda i: f"{i.ticker}-{i.period_end}")
 def test_all_local_tree_leaves_resolve_without_model(item):
     if not (OUTPUT / item.ticker / f"{item.accession}.json").exists():

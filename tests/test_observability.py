@@ -12,7 +12,7 @@ from filing_analyst.llm.settings import Settings
 
 
 @pytest.fixture
-def local(tmp_path, monkeypatch, offline_tracing):
+def local(tmp_path, monkeypatch):
     monkeypatch.setattr(obs, "ROOT", tmp_path)
     monkeypatch.setattr(obs, "dotenv_values", lambda path: {})
     monkeypatch.setenv("FILING_TRACE", "local")

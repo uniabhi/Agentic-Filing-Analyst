@@ -157,6 +157,7 @@ def test_invented_number_rejected(pair, tmp_path):
     assert result["reason"] == "unsupported_number"
 
 
+@pytest.mark.local_corpus
 @pytest.mark.parametrize("ticker,start,counts", [("MSFT", 2025, (23, 26)), ("GOOG", 2024, (28, 28))])
 def test_local_inventory_coverage(ticker, start, counts, tmp_path):
     from filing_analyst.retrieval.dense import ROOT

@@ -4,7 +4,9 @@ import pytest
 from langchain_core.documents import Document
 
 from filing_analyst.llm.gateway import GatewayError, Usage
-from filing_analyst.rag import ask
+from filing_analyst.ingestion.manifest import resolve
+from filing_analyst.ingestion.parse import parse_filing, save_document
+from filing_analyst.rag import ask, context
 from filing_analyst.rag.context import aggregate
 
 TEXT = "Oversight may be needed for autonomous systems."
@@ -34,6 +36,31 @@ def test_bad_source(key, value):
     row[1].metadata[key] = value
     with pytest.raises(ValueError):
         aggregate([row], SOURCE)
+
+
+@pytest.mark.parametrize("damage", ["other_year", "invented_id", "duplicate_id", "changed_text", "wrong_offset"])
+def test_reject_damaged_parsed_passages_before_retrieval(tmp_path, monkeypatch, damage):
+    item = resolve("MSFT", 2026)
+    doc = parse_filing(item, b"""
+        <p>Item 1A. Risk Factors</p><p>BUSINESS RISKS</p>
+        <p><b>Capacity issues.</b></p><p>Demand may exceed capacity.</p>
+        <p>Item 1B. Unresolved Staff Comments</p>
+    """)
+    row = doc["passages"][-1]
+    if damage == "other_year":
+        row["id"] = row["id"].replace(item.accession, resolve("MSFT", 2025).accession)
+    elif damage == "invented_id":
+        row["id"] = row["id"][:-4] + "9999"
+    elif damage == "duplicate_id":
+        row["id"] = doc["passages"][0]["id"]
+    elif damage == "changed_text":
+        row["text"] = row["text"].replace("may", "did")
+    else:
+        row["start"] += 1
+    save_document(doc, tmp_path)
+    monkeypatch.setattr(context, "OUTPUT", tmp_path)
+    with pytest.raises(ValueError, match="passage"):
+        context.read_source(item)
 
 
 @pytest.fixture

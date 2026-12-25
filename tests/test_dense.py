@@ -1,11 +1,23 @@
 import json
 import re
+from functools import partial
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 
+from filing_analyst.api.main import create_app
+from filing_analyst.graph import tools
+from filing_analyst.graph.routing import Decision
+from filing_analyst.ingestion.parse import parse_filing, save_document
+from filing_analyst.llm.gateway import Usage
+from filing_analyst.rag import context
+from filing_analyst.rag.ask import Claim, FilingAnswer
+from filing_analyst.retrieval import dense
 from filing_analyst.retrieval.dense import build, load_index, resolve, search, vectors
 from filing_analyst.retrieval.chunks import LIMIT, OVERLAP, chunks
+from filing_analyst.retrieval.tree import Selection
 
 
 class Tokenizer:
@@ -112,3 +124,52 @@ def test_invalid_normalization():
     model.encode = lambda *args, **kwargs: np.zeros((1, 384))
     with pytest.raises(ValueError, match="normalized"):
         vectors(model, ["test"])
+
+
+@pytest.mark.parametrize("mode", ["dense", "tree"])
+def test_html_to_api_citation_round_trip(mode, tmp_path, monkeypatch):
+    """Both real retrieval paths must return the same resolvable, exact sentence."""
+    item = resolve("MSFT", 2026)
+    quote = "Our cloud capacity may be limited."
+    html = f"""
+        <p id="risks">Item 1A. Risk Factors</p>
+        <p>BUSINESS RISKS</p>
+        <p><b>Capacity constraints.</b></p>
+        <p>{quote}</p>
+        <p>Item 1B. Unresolved Staff Comments</p>
+        <p>Outside the section.</p>
+    """
+    parsed = tmp_path / "parsed"
+    document = parse_filing(item, html.encode())
+    save_document(document, parsed)
+    monkeypatch.setattr(context, "OUTPUT", parsed)
+    encoder = Mock(return_value=Encoder())
+    monkeypatch.setattr(tools, "encoder", encoder)
+    usage = Usage("test", 1, False, 1, 2, 3)
+    responses = [(Decision(route=mode, query="cloud risks", reason="Test"), usage)]
+    if mode == "dense":
+        index = tmp_path / "indexes"
+        build(item, Encoder(), parsed, index)
+        monkeypatch.setattr(dense, "search", partial(search, source=parsed, root=index))
+    else:
+        responses.extend([(Selection(labels=["R1"]), usage), (Selection(labels=["P2"]), usage)])
+    responses.append((FilingAnswer(claims=[Claim(statement=quote, source="E1")]), usage))
+    gateway = Mock()
+    gateway.structured.side_effect = responses
+    app = create_app(root=tmp_path / "api", keys=[])
+    app.state.services.gateway = gateway
+    with TestClient(app) as client:
+        response = client.post("/ask", json={"question": "What cloud risks does MSFT face in FY2026?"})
+        assert response.status_code == 200
+        answer, = response.json()["answers"]
+        assert (answer["status"], answer["mode"]) == ("answered", mode)
+        claim, = answer["claims"]
+        assert claim["citation_id"] == document["passages"][-1]["id"]
+        evidence = client.get("/evidence/" + claim["citation_id"]).json()
+        assert evidence["period_end"] == item.period_end
+        assert evidence["url"] == claim["url"] == item.download_url + "#risks"
+        assert evidence["excerpt"] == claim["quote"] == quote
+        text = "\n".join(row["text"] for row in document["passages"])
+        assert text[claim["start"]:claim["end"]] == quote
+    assert encoder.call_count == int(mode == "dense")
+    assert gateway.structured.call_count == len(responses)

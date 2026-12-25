@@ -1,4 +1,5 @@
 """Exercise the ASGI boundary, real queues and persistence without live calls."""
+from datetime import timedelta
 from threading import Event
 from unittest.mock import Mock
 from uuid import uuid4
@@ -15,6 +16,7 @@ from filing_analyst.ingestion.manifest import resolve
 from filing_analyst.llm.gateway import GatewayError, Usage
 from filing_analyst.observability import request_trace
 from filing_analyst.rag.ask import Claim, FilingAnswer
+from filing_analyst.research import approval
 from filing_analyst.research.approval import Approvals
 
 PLAN = {"issuer": "MSFT", "topic": "competition"}
@@ -64,6 +66,22 @@ def test_run_list_scopes_and_summarizes_reviews(client):
         "kind": "research", "status": "pending", "run_id": pending["run_id"],
         "subject": "Microsoft competition",
     }]
+
+
+def test_expired_review_cannot_dispatch_from_run_history(client, app, tmp_path, monkeypatch):
+    factory = Mock(side_effect=AssertionError("An expired plan must not create clients"))
+    app.state.services.approvals = lambda owner: Approvals(
+        owner, root=tmp_path / "research", runner_factory=factory)
+    past = approval.now() - approval.TTL - timedelta(seconds=1)
+    with monkeypatch.context() as clock:
+        clock.setattr(approval, "now", lambda: past)
+        pending = client.post("/research", json=PLAN).json()
+    uid = pending["run_id"]
+    assert client.get("/runs").json()[0]["status"] == "expired"
+    assert client.get("/runs/" + uid).json()["review"] is None
+    command = {"decision": "approve", "approval_digest": pending["review"]["approval_digest"]}
+    assert client.post(f"/research/{uid}/approve", json=command).status_code == 409
+    factory.assert_not_called()
 
 
 def test_run_list_caps_results_in_creation_order(tmp_path):

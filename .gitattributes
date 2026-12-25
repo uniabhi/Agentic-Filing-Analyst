@@ -1,0 +1,2 @@
+# Keep the benchmark digest stable on Windows checkouts.
+benchmarks/questions.jsonl text eol=lf

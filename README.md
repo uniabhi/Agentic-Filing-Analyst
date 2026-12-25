@@ -8,6 +8,8 @@ generating structured research reports with verifiable citations.
 
 Open the [Streamlit dashboard](#phase-15--streamlit-dashboard) for a local
 demo of side-by-side disclosures, source passages and research approvals.
+See the [offline checks](#phase-16--automated-testing-and-continuous-integration)
+to reproduce the test suite without API credentials.
 
 ## Local setup
 
@@ -633,6 +635,51 @@ starts a fresh UI session. API checkpoints remain on disk.
 Run `uv run --locked pytest -q tests/test_ui.py tests/test_api.py` for
 offline dashboard and HTTP tests. The tests use a temporary database.
 
+## Phase 16 · Automated testing and continuous integration
+
+The [GitHub Actions workflow](.github/workflows/ci.yml) runs on pull
+requests, pushes to `main` and manual dispatch. It uses Windows, Python
+3.11 and UV with `uv.lock`. The install step needs access to package
+registries. The test step requires no hosted providers, secrets, SEC
+downloads or embedding model weights.
+
+To reproduce the portable checks in PowerShell from the repository root,
+run the following commands.
+
+```powershell
+uv sync --locked --group dev
+uv run --offline --locked pytest -q -m "not local_corpus" --tb=short --cov --cov-report=term --cov-report=xml:test-results/coverage.xml --junitxml=test-results/junit.xml --cov-fail-under=80
+```
+
+CI requires passing tests and at least **80% combined statement and branch
+coverage** across `src/filing_analyst`. The job retains JUnit and coverage
+XML reports for seven days under `offline-test-reports`. Local reports
+stay in the ignored `test-results/` directory. Code coverage measures test
+execution. It does not establish answer quality or retrieval accuracy.
+
+| Check | What it verifies |
+|---|---|
+| HTML to answer | Synthetic Item 1A HTML goes through parsing, real FAISS or tree retrieval, LangChain tools, LangGraph, FastAPI and citation lookup. Model responses and embeddings are deterministic test doubles. |
+| Evidence integrity | Incorrect accession, invented or duplicate passage ID, text digest mismatch and shifted offsets stop evidence loading. |
+| Research approval | Expired, rejected and already consumed requests cannot start new research. Filing evidence must resolve to the correct period and sentence. |
+| Evaluation integrity | The tracked pilot matches the question file digest, issuer scopes, case and method pairs, and metrics recomputed from its rows. |
+| Offline isolation | Pytest clears provider settings, ignores project dotenv values and blocks non-loopback Python DNS lookups and socket connections in the test process. |
+
+### Local corpus checks
+
+After completing Phases 1, 2 and 4, run these commands to check real
+filings and then run the entire suite.
+
+```powershell
+uv run --offline --locked pytest -q -m local_corpus -rs
+uv run --offline --locked pytest -q -rs
+```
+
+The local checks exercise the four SEC documents, tree leaves, alignment
+coverage and benchmark evidence spans. A missing local artifact can cause
+a skip. Review the reasons printed by `-rs`. CI explicitly deselects this
+group so its result is independent of local downloads.
+
 ## Problem Statement
 
 Corporate annual reports contain extensive risk disclosures that
@@ -718,7 +765,7 @@ initial implementation.
 - [x] Persistent human approval, rejection, expiry and restart recovery
 - [x] FastAPI, Swagger UI, approval routes, queued runs and progress events
 - [x] Streamlit dashboard
-- [ ] Automated testing
+- [x] Offline automated tests, citation regressions and GitHub Actions workflow
 - [ ] Docker deployment
 - [ ] Performance benchmarking
 

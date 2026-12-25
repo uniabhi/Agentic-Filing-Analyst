@@ -1,9 +1,10 @@
 """Validate retrieved offsets and combine overlapping windows in relevance order."""
 
+import hashlib
 import json
 from dataclasses import dataclass
 
-from filing_analyst.ingestion.parse import OUTPUT
+from filing_analyst.ingestion.parse import OUTPUT, VERSION
 from filing_analyst.guardrails.policy import check_evidence_text
 
 
@@ -24,8 +25,20 @@ def read_source(item):
         raise ValueError("Parsed document does not match requested filing")
     if source["section_url"].split("#")[0] != item.download_url:
         raise ValueError("Invalid section link")
-    for row in source["passages"]:
-        check_evidence_text(row["text"])
+    # Validate the parser's citation contract before an ID can reach any tool.
+    prefix = f"{item.accession}:{VERSION}:1A"
+    if source.get("parser_version") != VERSION or source["tree"].get("id") != prefix:
+        raise ValueError("Unexpected filing tree or parser version")
+    offset = 0
+    for ordinal, row in enumerate(source["passages"], 1):
+        text = row["text"]
+        check_evidence_text(text)
+        end = offset + len(text)
+        if (row.get("id") != f"{prefix}:{ordinal:04d}"
+                or row.get("start") != offset or row.get("end") != end
+                or row.get("sha256") != hashlib.sha256(text.encode()).hexdigest()):
+            raise ValueError("Invalid passage identity, offsets or text digest")
+        offset = end + 1
     for topic in source["tree"]["topics"]:
         check_evidence_text(topic["title"])
         for risk in topic["risks"]:

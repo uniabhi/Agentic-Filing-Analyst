@@ -6,6 +6,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .coverage
+.coverage.*
+test-results/
 htmlcov/
 .ipynb_checkpoints/
 *.egg-info/

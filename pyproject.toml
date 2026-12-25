@@ -36,8 +36,21 @@ packages = ["src/filing_analyst"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--strict-markers --strict-config"
+markers = [
+    "local_corpus: requires downloaded filings, parsed documents or locally built indexes",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src/filing_analyst"]
+
+[tool.coverage.report]
+precision = 2
+skip_covered = true
 
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "pytest-cov>=6,<8",
 ]

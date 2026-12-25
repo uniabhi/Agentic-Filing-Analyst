@@ -3,12 +3,17 @@ import json
 from unittest.mock import Mock
 
 import httpx
+import numpy as np
 import pytest
 from langchain_core.messages import HumanMessage
 
+from filing_analyst.comparison import align
+from filing_analyst.comparison.classify import Verdict
 from filing_analyst.guardrails.budget import Budget, request_budget, reserve_input
 from filing_analyst.guardrails.policy import Blocked
-from filing_analyst.research import workflow
+from filing_analyst.ingestion.parse import parse_filing
+from filing_analyst.llm.gateway import Usage
+from filing_analyst.research import specialists, workflow
 from filing_analyst.research.approval import Approvals
 from filing_analyst.research.plan import Plan
 from filing_analyst.research.report import save
@@ -108,6 +113,43 @@ def test_cross_period_quote_rejected(monkeypatch):
     monkeypatch.setattr(context, "read_source", lambda _: {"section_url": "old", "passages": []})
     with pytest.raises(ValueError, match="verification"):
         verify_filing(PLAN, "MSFT", PAIR)
+
+
+def test_filing_specialist_preserves_periods_and_exact_sentence_offsets(tmp_path, monkeypatch):
+    def source(item):
+        risk = "Capacity may be limited." if item.period_end.startswith("2025") else (
+            "Capacity and power may be limited.")
+        return parse_filing(item, f"""
+            <p>Item 1A. Risk Factors</p><p>BUSINESS RISKS</p>
+            <p><b>Infrastructure risk.</b></p><p>Demand fluctuates. {risk}</p>
+            <p>Item 1B. Unresolved Staff Comments</p>
+        """.encode())
+
+    def inventory(item):
+        doc = source(item)
+        return doc, [align.Risk(doc["passages"][1:], np.array([[1., 0.], [1., 0.]]))]
+
+    monkeypatch.setattr(align, "inventory", inventory)
+    monkeypatch.setattr(specialists, "ROOT", tmp_path)
+    monkeypatch.setattr("filing_analyst.rag.context.read_source", source)
+    gateway = Mock()
+    gateway.settings.generator_model = "test"
+    gateway.settings.fallback_model = "backup"
+    gateway.structured.return_value = (
+        Verdict(status="modified", summary="The later disclosure also mentions power.",
+                old_label="O2", new_label="N2"), Usage("test", 1, False, 1, 2, 3))
+    tool = specialists.filing_tool(PLAN, gateway)
+    with pytest.raises(Blocked):
+        tool.invoke({"ticker": "GOOG"})
+    result = tool.invoke({"ticker": "MSFT"})
+    assert result["status"] == "modified"
+    assert result["old_evidence"]["quote"] == "Capacity may be limited."
+    assert result["new_evidence"]["quote"] == "Capacity and power may be limited."
+    verify_filing(PLAN, "MSFT", result)
+    gateway.structured.assert_called_once()
+    result["new_evidence"]["start"] -= 1
+    with pytest.raises(ValueError, match="verification"):
+        verify_filing(PLAN, "MSFT", result)
 
 
 def test_no_invented_web_source():
