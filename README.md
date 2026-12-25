@@ -398,22 +398,15 @@ Tavily. Start with `uv sync --locked`, the parsed filings and their FAISS
 indexes. The preview works without credentials and makes no network calls.
 
 ```powershell
-uv run --locked python -m filing_analyst.research MSFT ai-infrastructure --as-of 2026-12-25
+$review = uv run --locked python -m filing_analyst.research plan MSFT ai-infrastructure | ConvertFrom-Json
+$review | ConvertTo-Json -Depth 8
 ```
 
 Choose `MSFT`, `GOOG` or `both`. Topics are `ai-infrastructure`,
 `cybersecurity` and `competition`. Review the periods, query, permitted hosts
-and call limits. To decline, stop after the preview. To run, set
-`TAVILY_API_KEY` and the Phase 3 model credentials in your local `.env`.
-Paste the reviewed digest when prompted.
-
-```powershell
-$digest = Read-Host "Approved plan digest"
-uv run --locked python -m filing_analyst.research MSFT ai-infrastructure --as-of 2026-12-25 --approve $digest
-```
-
-The digest binds the CLI request to a preview. Repeating a command can
-spend quota again. Persistent one-time approval is planned for Phase 13.
+and call limits. Each preview now saves a pending request. See Phase 13
+below to approve or reject it. Use `--as-of YYYY-MM-DD` to change the
+web cutoff from today's UTC date.
 
 1. LangGraph schedules a filing specialist and, only with a usable pair,
    a web specialist. Deep Agents supplies the delegation tool and a
@@ -442,6 +435,143 @@ cancel an in-progress CPU operation.
 
 Run `uv run --locked pytest -q tests/test_research.py` for offline tests.
 See the [decision log](docs/decisions.md) for the live trial and its limits.
+
+## Phase 13 · Human approval and restart recovery
+
+The plan command pauses LangGraph with `interrupt()`. The SQLite checkpoint
+survives closing the terminal. Each request has a unique ID and a digest
+bound to that request, local owner, scope and expiry. You have 30 minutes
+to decide. Waiting does not consume the research execution budget.
+
+To find a saved request after restarting PowerShell, use the following
+commands. Skip this step if you already have `$review` from Phase 12.
+
+```powershell
+uv run --locked python -m filing_analyst.research list
+$requestId = Read-Host "Request ID"
+$review = uv run --locked python -m filing_analyst.research status $requestId | ConvertFrom-Json
+$review | ConvertTo-Json -Depth 8
+```
+
+For a pending request, choose **one** action. Rejection requires no
+provider keys and performs no filing analysis or web search.
+
+```powershell
+uv run --locked python -m filing_analyst.research reject $review.request_id $review.approval_digest
+```
+
+Approval starts live research and can spend quota. Set the Phase 3 keys
+and `TAVILY_API_KEY` in `.env` and prepare the indexes before approving.
+
+```powershell
+uv run --locked python -m filing_analyst.research approve $review.request_id $review.approval_digest
+```
+
+| Status | What to do |
+|---|---|
+| pending | Review the saved scope and choose a decision. |
+| rejected or expired | Create a new plan if you want to proceed. |
+| running | Another process may be active. Check status again after it exits. |
+| complete or partial | Read the returned Markdown brief and adjacent JSON. |
+| failed or interrupted | Check local files and provider usage before approving a fresh request. |
+
+Use `status` after a crash. If the completed JSON was saved before the
+final checkpoint, it can rebuild the Markdown without provider calls.
+An interrupted live operation never restarts automatically. The old
+`--approve` option has been removed. The local account identifier and
+file locks are intended for a single machine. Protect the runtime directory.
+Remote deployment requires authenticated ownership.
+
+Run the offline approval and delegation tests with
+`uv run --locked pytest -q tests/test_approval.py tests/test_research.py`.
+
+## Phase 14 · FastAPI
+
+Run the local server from the repository root in PowerShell.
+
+```powershell
+uv sync --locked
+uv run --locked python -m filing_analyst.api
+```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) or fetch the
+[OpenAPI schema](http://127.0.0.1:8000/openapi.json). Stop the server
+with Ctrl+C. The launcher uses one Uvicorn worker on the loopback interface.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | Check the process without opening models or indexes. |
+| `GET /ready` | Validate model configuration, parsed filings and FAISS indexes locally. This does not test live credentials or embedding model downloads. |
+| `GET /filings` | List the pinned periods, accessions, parser version and SEC URLs. |
+| `GET /evidence/{citation_id}` | Read a cited passage with its section path, offsets and URL. |
+| `POST /ask` | Ask a question, continue a thread or supply two independent issuer scopes. |
+| `POST /compare-years` | Queue a comparison. Zero model reviews by default. |
+| `POST /research` | Create a pending plan from issuer, topic and optional as_of date. |
+| `POST /research/{run_id}/approve` | Send the reviewed approval_digest and a decision of approve or reject. |
+| `GET /runs/{run_id}` | Inspect status, pending review or final JSON report. |
+| `GET /runs/{run_id}/events` | Follow status events. Reconnect with Last-Event-ID to skip prior transitions. |
+| `GET /runs/{run_id}/report` | Download the completed or partial Markdown report. |
+
+### Try an offline comparison
+
+Use a second PowerShell window after building the Phase 4 indexes.
+
+```powershell
+$base = "http://127.0.0.1:8000"
+Invoke-RestMethod "$base/filings"
+$body = @{ticker="MSFT"; start=2025; end=2026; limit=0} | ConvertTo-Json
+$job = Invoke-RestMethod "$base/compare-years" -Method Post -ContentType application/json -Body $body
+$run = "$base/runs/$($job.run_id)"
+curl.exe -N "$run/events"
+$result = Invoke-RestMethod $run
+$result.status
+if ($result.report) { Invoke-RestMethod "$run/report" -OutFile "$env:TEMP/$($job.run_id).md" }
+```
+
+Offline alignment often returns `partial` because some changes need model
+or human review. A positive `limit` spends provider quota. The event stream
+closes on a pending or terminal state. Reopen it after approving research.
+
+### Try a peer question in Swagger
+
+This example uses the configured model providers. Put the issuer and year
+in each scope and keep the question neutral. The API returns separate sets
+of claims with their own SEC citations. For a single-company follow-up,
+reuse the returned thread ID. Peer branches are isolated from the single
+filing thread. Use `/compare-years` for annual changes.
+
+```json
+{
+  "question": "What risks are disclosed about cloud infrastructure?",
+  "scopes": [{"ticker":"MSFT","year":2025},{"ticker":"GOOG","year":2025}]
+}
+```
+
+### Review research before spending quota
+
+Post `{"issuer":"MSFT","topic":"ai-infrastructure"}` to `/research`.
+Inspect `review.scope` and `review.expires_at`. To cancel, submit
+`{"decision":"reject","approval_digest":"<paste the returned digest>"}`
+to the decision endpoint for that same run. Use `approve` only when ready
+to run the reviewed research. A queued response has HTTP status 202.
+An invalid request returns 422. Duplicate or stale decisions return 409.
+The API returns 429 when busy and 503 for unavailable dependencies during
+preflight. A job that fails after acceptance reports its status via `/runs`.
+
+### Local access and persistence
+
+With no client keys, all local callers share a single account. For separate
+owners set `FILING_API_KEYS` to comma-separated client secrets and restart.
+Use Swagger's **Authorize** button or the `X-API-Key` header. Keep provider
+keys separate. Changing a client key changes its owner namespace.
+
+The API stores private SQLite data and research files under
+`data/runtime/api/`. CLI requests use separate storage. One worker accepts
+up to four active or waiting jobs and one synchronous question at a time.
+Keep the server local. Public deployment still needs managed authentication,
+HTTPS, request-size limits and spend quotas.
+
+Run the offline tests with `uv run --locked pytest -q tests/test_api.py`.
 
 ## Problem Statement
 
@@ -525,8 +655,8 @@ initial implementation.
 - [x] Local observability and optional LangSmith trace exporter
 - [x] Verify cloud ingestion and readback with workspace access
 - [x] Scoped Deep Agents delegation and dated issuer web research
-- [ ] Human-in-the-loop approval
-- [ ] FastAPI integration
+- [x] Persistent human approval, rejection, expiry and restart recovery
+- [x] FastAPI, Swagger UI, approval routes, queued runs and progress events
 - [ ] Streamlit dashboard
 - [ ] Automated testing
 - [ ] Docker deployment

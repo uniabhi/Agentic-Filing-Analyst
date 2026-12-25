@@ -18,6 +18,7 @@ TOPICS = {
     "competition": ("competition", ("competit", "compete")),
 }
 ATTEMPTS, INPUT_LIMIT, DEADLINE = 12, 20_000, 120
+MSFT_RELEASE = "https://www.microsoft.com/en-us/Investor/earnings/FY-2025-Q4/press-release-webcast"
 
 
 class Plan(BaseModel):
@@ -40,14 +41,21 @@ class Plan(BaseModel):
         tasks = []
         for ticker in self.tickers:
             company, old, new, hosts = ISSUERS[ticker]
-            tasks.append({"issuer": ticker, "item": "1A", "periods": [
-                resolve(ticker, year).period_end for year in (old, new)],
+            filings = [resolve(ticker, year) for year in (old, new)]
+            tasks.append({"issuer": ticker, "item": "1A",
+                "periods": [f.period_end for f in filings],
+                "accessions": [f.accession for f in filings],
+                "fallback_pages": self.fallback_pages(ticker),
                 "query": f"{company} {TOPICS[self.topic][0]}",
                 "allowed_hosts": list(hosts)})
-        return {"tasks": tasks, "web_published_through": self.as_of.isoformat(),
+        return {"tasks": tasks, "search_provider": "Tavily",
+                "web_published_through": self.as_of.isoformat(),
                 "max_searches": len(tasks), "max_page_fetches": 2 * len(tasks),
                 "max_model_attempts": ATTEMPTS, "input_reservation": INPUT_LIMIT,
                 "active_seconds": DEADLINE}
+
+    def fallback_pages(self, ticker):
+        return [MSFT_RELEASE] if ticker == "MSFT" and self.topic == "ai-infrastructure" else []
 
     @property
     def digest(self):

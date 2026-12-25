@@ -8,6 +8,8 @@ dependencies = [
     "beautifulsoup4>=4.15.0",
     "deepagents>=0.7.56",
     "faiss-cpu>=1.16.1",
+    "fastapi>=0.168.4",
+    "filelock>=3.16",
     "httpx>=0.29.0",
     "langchain>=1.7.1",
     "langchain-core>=1.9.6",
@@ -21,6 +23,8 @@ dependencies = [
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
     "sentence-transformers>=6.3.0",
+    "streamlit>=1.69.0",
+    "uvicorn>=0.58.0",
 ]
 
 [build-system]

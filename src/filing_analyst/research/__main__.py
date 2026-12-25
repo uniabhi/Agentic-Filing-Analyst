@@ -1,45 +1,51 @@
-"""Preview a scoped plan. Execute only with its exact approval digest."""
+"""Create, inspect or decide a persistent research request."""
 import argparse
+import getpass
 import json
 import os
+import sqlite3
+import sys
 from datetime import datetime, timezone
 
-import httpx
-from dotenv import dotenv_values
-
-from filing_analyst.config import PROJECT_ROOT
+from .approval import Approvals
 from .plan import Plan, TOPICS
-from .report import save
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("issuer", choices=["MSFT", "GOOG", "both"])
-    parser.add_argument("topic", choices=TOPICS)
-    parser.add_argument("--as-of", default=datetime.now(timezone.utc).date().isoformat())
-    parser.add_argument("--approve", help="Exact digest from the preview")
-    args = parser.parse_args()
+    commands = parser.add_subparsers(dest="action", required=True)
+    create = commands.add_parser("plan", help="Save a plan without calling providers")
+    issuers = ("MSFT", "GOOG", "both")
+    create.add_argument("issuer", choices=issuers)
+    create.add_argument("topic", choices=TOPICS)
+    create.add_argument("--as-of", default=datetime.now(timezone.utc).date().isoformat())
+    commands.add_parser("list", help="Show your 20 most recent requests")
+    for action in ("status", "approve", "reject"):
+        command = commands.add_parser(action)
+        command.add_argument("request_id")
+        if action != "status":
+            command.add_argument("digest", help="Approval digest from this request")
+    argv = sys.argv[1:]
+    if argv and argv[0] in issuers:
+        argv.insert(0, "plan")  # preserve the Phase 12 preview syntax
+    args = parser.parse_args(argv)
     try:
-        plan = Plan(issuer=args.issuer, topic=args.topic, as_of=args.as_of)
-        if args.approve is None:
-            print(json.dumps({"scope": plan.scope(), "approval_digest": plan.digest}, indent=2))
-            return
-        if args.approve != plan.digest:
-            parser.error("Plan changed. Preview again before approval.")
-        key = os.getenv("TAVILY_API_KEY") or dotenv_values(PROJECT_ROOT / ".env").get("TAVILY_API_KEY")
-        if not key:
-            parser.error("Set TAVILY_API_KEY for approved live research.")
-        from filing_analyst.llm.gateway import Gateway
-        from filing_analyst.llm.settings import Settings
-        from .workflow import execute
-        gateway = Gateway(Settings.from_env())
-        with httpx.Client(trust_env=False) as client:
-            report = execute(plan, args.approve, gateway, client, key)
-        print(json.dumps({"status": report["status"], "usage": report["usage"],
-                          "brief": str(save(report))}, indent=2))
-    except (ValueError, OSError) as error:
+        owner = f"{os.getenv('USERDOMAIN', '')}/{getpass.getuser()}"
+        requests = Approvals(owner)
+        if args.action == "list":
+            print(json.dumps(requests.recent(), indent=2))
+            return 0
+        if args.action == "plan":
+            result = requests.submit(Plan(issuer=args.issuer, topic=args.topic, as_of=args.as_of))
+        elif args.action == "status":
+            result = requests.status(args.request_id)
+        else:
+            result = requests.decide(args.request_id, args.digest, args.action)
+    except (ValueError, OSError, sqlite3.Error) as error:
         parser.error(str(error))
+    print(json.dumps(result, indent=2))
+    return int(result["status"] in ("interrupted", "failed", "expired"))
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

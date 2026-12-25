@@ -87,12 +87,12 @@ def coordinator(plan, ticker, gateway, filings, web):
     graph.add_edge("delegate", "task")
     graph.add_edge("task", "collect")
     graph.add_conditional_edges("collect", lambda s: "delegate" if s["todos"] else END)
-    return graph.compile()
+    # The outer approval graph persists only control state, never private notes.
+    return graph.compile(checkpointer=False)
 
 
-def execute(plan, approval, gateway, client, key):
-    if approval != plan.digest or not key:
-        raise ValueError("Require exact plan approval and Tavily credentials")
+def _execute(plan, gateway, client, key):
+    """Run inside the durable approval graph after it commits the decision."""
     budget = Budget(providers=ATTEMPTS, tools=8, input_remaining=INPUT_LIMIT)
     rows = []
     with request_trace("filing.research") as trace, request_budget(budget):

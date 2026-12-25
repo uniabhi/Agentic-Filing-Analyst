@@ -136,10 +136,12 @@ def finish(state):
     return update
 
 
-def build_graph(gateway, checkpointer=None, *, tools=None, comparison_limit=2):
+def build_graph(gateway, checkpointer=None, *, tools=None, comparison_limit=2, allow_comparison=True):
     tools = tools if tools is not None else make_tools(gateway)
 
     def compare_years(state):
+        if not allow_comparison:
+            return failed("Submit two fiscal years to /compare-years.", "clarification")
         from filing_analyst.comparison.report import compare, save
         try:
             report = compare(**state["selected"], gateway=gateway,

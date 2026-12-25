@@ -9,6 +9,7 @@ from langchain_core.messages import HumanMessage
 from filing_analyst.guardrails.budget import Budget, request_budget, reserve_input
 from filing_analyst.guardrails.policy import Blocked
 from filing_analyst.research import workflow
+from filing_analyst.research.approval import Approvals
 from filing_analyst.research.plan import Plan
 from filing_analyst.research.report import save
 from filing_analyst.research.specialists import ContextChoice, select_context, verify_filing
@@ -48,13 +49,15 @@ def test_investor_release_dateline():
     assert not article(raw, URL, PLAN, "MSFT")
 
 
-def test_scope_digest_prevents_changed_or_missing_approval():
-    client, gateway = Mock(), Mock()
+def test_scope_digest_prevents_changed_or_missing_approval(tmp_path):
+    factory = Mock()
+    service = Approvals("owner", root=tmp_path, runner_factory=factory)
+    request = service.submit(PLAN)
     for value in ("", "rejected", PLAN.model_copy(update={"issuer": "both"}).digest,
-                  PLAN.model_copy(update={"topic": "competition"}).digest):
+                  PLAN.model_copy(update={"topic": "competition"}).digest, PLAN.digest):
         with pytest.raises(ValueError):
-            workflow.execute(PLAN, value, gateway, client, "fake")
-    assert not client.mock_calls and not gateway.mock_calls
+            service.decide(request["request_id"], value, "approve")
+    factory.assert_not_called()
 
 
 def test_read_only_search_and_call_limit():
@@ -127,7 +130,13 @@ def test_real_delegation_and_private_notes(monkeypatch, tmp_path, matched):
         assert [t.name for t in tools] == ["task"]
         return original(tools, **kwargs)
     monkeypatch.setattr(workflow, "ToolNode", restricted)
-    report = workflow.execute(PLAN, PLAN.digest, gateway, None, "test")
+    def factory():
+        return lambda plan: workflow._execute(plan, gateway, None, "test")
+    service = Approvals("owner", root=tmp_path / "review", runner_factory=factory)
+    request = service.submit(PLAN)
+    decision = service.decide(request["request_id"], request["approval_digest"], "approve")
+    assert decision["status"] in ("complete", "partial")
+    report = json.loads((tmp_path / "review" / (decision["trace_id"] + ".json")).read_bytes())
     assert web.invoke.call_count == int(matched)
     assert report["status"] == ("complete" if matched else "partial")
     path = save(report, tmp_path)
@@ -135,5 +144,5 @@ def test_real_delegation_and_private_notes(monkeypatch, tmp_path, matched):
     before, after = content.split("## External context")
     assert QUOTE not in before
     assert (QUOTE in after) == matched
-    assert len(list(tmp_path.iterdir())) == 2
+    assert len(list(tmp_path.glob("*.md"))) == 1
     assert "files" not in report and "messages" not in report

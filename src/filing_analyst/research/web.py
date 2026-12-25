@@ -11,10 +11,9 @@ from langchain_core.tools import tool
 from filing_analyst.guardrails.budget import check_deadline, consume
 from filing_analyst.guardrails.policy import Blocked, check_evidence_text
 from filing_analyst.observability import span
-from .plan import ISSUERS, TOPICS, relevance
+from .plan import ISSUERS, MSFT_RELEASE, TOPICS, relevance
 
 SEARCH = "https://api.tavily.com/search"
-MSFT_RELEASE = "https://www.microsoft.com/en-us/Investor/earnings/FY-2025-Q4/press-release-webcast"
 
 
 def allowed(url, ticker):
@@ -104,8 +103,7 @@ def search_tool(plan, client, key):
             raise ValueError("Malformed search response")
         pages, seen = [], set()
         urls = [r.get("url") for r in results["results"] if isinstance(r, dict)]
-        if ticker == "MSFT" and plan.topic == "ai-infrastructure":
-            urls.append(MSFT_RELEASE)
+        urls.extend(plan.fallback_pages(ticker))
         for url in urls:
             if not allowed(url, ticker) or url in seen:
                 continue
