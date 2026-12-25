@@ -13,6 +13,7 @@ from filing_analyst.guardrails.middleware import GuardedGraph, validate_input, v
 from filing_analyst.guardrails.policy import Blocked, MESSAGES, NOTICE, check_evidence_text
 from filing_analyst.ingestion.manifest import resolve
 from filing_analyst.llm.gateway import GatewayError
+from filing_analyst.observability import node_span
 from filing_analyst.rag.ask import Result, generate
 from filing_analyst.rag.context import Evidence, aggregate, read_source
 from .routing import Decision, ROUTER, mentions, scope
@@ -223,9 +224,9 @@ def build_graph(gateway, checkpointer=None, *, tools=None, comparison_limit=2):
     for name, node in [("prepare", prepare), ("route", route), ("clarify", clarify),
                        ("dense", fetch), ("tree", fetch), ("check_evidence", check_evidence),
                        ("generate", respond), ("alternate", alternate), ("finish", finish)]:
-        graph.add_node(name, node)
+        graph.add_node(name, node_span(name, node))
     graph.add_edge(START, "prepare")
-    graph.add_node("compare", compare_years)
+    graph.add_node("compare", node_span("compare", compare_years))
     graph.add_conditional_edges("prepare", lambda s: "clarify" if s["message"] else s["route"] or "route",
                                 ["clarify", "route", "compare"])
     graph.add_edge("compare", END)

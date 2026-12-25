@@ -13,6 +13,7 @@ from filing_analyst.llm.gateway import Gateway, GatewayError, Usage
 from filing_analyst.llm.settings import Settings
 from filing_analyst.ingestion.manifest import resolve
 from filing_analyst.guardrails.budget import request_budget
+from filing_analyst.observability import span, traced
 from filing_analyst.guardrails.middleware import validate_input, validate_output
 from filing_analyst.guardrails.policy import (
     Blocked, NOTICE, check_evidence_text, supported_claim,
@@ -88,6 +89,7 @@ def search(*args, **kwargs):
     return dense_search(*args, **kwargs)
 
 
+@traced("filing.answer")
 @request_budget()
 def answer(question, ticker, year, model, gateway, k=5, *, mode="dense", section_id=None):
     validate_input(question)
@@ -103,11 +105,12 @@ def answer(question, ticker, year, model, gateway, k=5, *, mode="dense", section
                     navigation=trace, status="insufficient_evidence", retrieved=0,
                     evidence_count=0, retrieval_ms=0)
     try:
-        if mode == "tree":
-            hits = retrieve(question, source, gateway, k, trace, section_id)
-        else:
-            hits = search(question, item.ticker, year, model, k)
-        evidence = aggregate(hits, source)
+        with span(mode, "retriever"):
+            if mode == "tree":
+                hits = retrieve(question, source, gateway, k, trace, section_id)
+            else:
+                hits = search(question, item.ticker, year, model, k)
+            evidence = aggregate(hits, source)
     except GatewayError as exc:
         result.status = "gateway_error"
         result.error = str(exc)

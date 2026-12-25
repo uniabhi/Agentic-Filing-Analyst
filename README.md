@@ -352,6 +352,45 @@ scores stay missing. If Gemini generates a fallback answer and is also the
 configured judge, the runner skips grading that answer. Judge decisions
 are experimental until compared with independent human labels.
 
+## Phase 11 · Observability
+
+Run `uv sync --locked`. The default `FILING_TRACE=local` saves one JSON file
+per request under `data/runtime/traces/`. Try a local refusal without LLM keys.
+
+```powershell
+$env:FILING_TRACE = "local"
+$reply = uv run --locked python -m filing_analyst.graph --thread trace-demo "Should I buy MSFT?" | ConvertFrom-Json
+Get-Content "data/runtime/traces/$($reply.trace_id).json" -Raw
+Remove-Item Env:FILING_TRACE
+```
+
+The expected refusal exits with code 1. The CLI prints a trace ID even with
+`FILING_TRACE=off`, which disables both storage and export. With the filing
+data and LLM keys configured, try a complete graph turn.
+
+```powershell
+uv run --locked python -m filing_analyst.graph --thread trace-demo --stream "Alphabet FY2025 Item 1A: how could reduced advertising spending affect business?"
+```
+
+To opt into LangSmith, set `FILING_TRACE=langsmith` and
+`LANGSMITH_API_KEY` in your private `.env`. The default project is
+`agentic-filing-analyst`. Use `LANGSMITH_PROJECT` to change it. Keep
+automatic LangChain tracing disabled. The exporter sends a batch of
+metadata after analysis and retains the local file. For HTTP 403, verify
+key access, the workspace ID for multi-workspace keys, and the regional
+API endpoint in the [LangSmith tracing guide](https://docs.langchain.com/langsmith/trace-with-api).
+The optional settings are `LANGSMITH_WORKSPACE_ID` and `LANGSMITH_ENDPOINT`.
+Use only the official endpoint for your workspace. Check the project for
+the returned trace ID to confirm delivery.
+
+Graph traces show node order, retrieval, evidence IDs, status, model
+attempts, fallback and reported token counts. Each evaluation row links
+to a trace by ID. Experiment timestamps, case positions and scores are
+trace metadata and outputs. This does not create a hosted evaluation dataset.
+Inputs are empty. Raw prompts, drafts, quotes, thread IDs and error bodies
+are excluded. Local checkpoints and evaluation reports still contain text.
+Local trace files accumulate until removed.
+
 ## Problem Statement
 
 Corporate annual reports contain extensive risk disclosures that
@@ -431,7 +470,8 @@ initial implementation.
 - [x] LangChain middleware, request guardrails and deterministic claim checks
 - [x] Development benchmark and independent LLM judge for single-filing answers
 - [ ] Human review, judge calibration, comparison labels and held-out evaluation
-- [ ] LangSmith observability
+- [x] Local observability and optional LangSmith trace exporter
+- [x] Verify cloud ingestion and readback with workspace access
 - [ ] Deep Agents and web research
 - [ ] Human-in-the-loop approval
 - [ ] FastAPI integration

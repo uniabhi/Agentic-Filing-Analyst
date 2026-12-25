@@ -11,7 +11,8 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.tools import BaseTool
 from pydantic import BaseModel, ValidationError
 
-from filing_analyst.guardrails.budget import consume
+from filing_analyst.guardrails.budget import consume, reserve_input
+from filing_analyst.observability import span
 
 from .settings import Role, Settings
 
@@ -111,10 +112,25 @@ class Gateway:
                 client = (client.bind_tools(tools, tool_choice="required")
                           if require_tool else client.bind_tools(tools))
             for attempt in range(2 if model == primary and not direct else 1):
+                reserve_input(messages, tools)
                 consume("providers")
                 attempts += 1
                 try:
-                    message = client.invoke(messages)
+                    with span(role, "llm") as run:
+                        run["extra"] = {"metadata": {"ls_model_name": model,
+                            "ls_provider": model.split("/")[0], "attempt": attempts,
+                            "fallback": model != primary}}
+                        try:
+                            message = client.invoke(messages)
+                        except Exception as error:
+                            run["error"] = "transient" if transient(error) else "provider_failure"
+                            raise
+                        counts = message.usage_metadata or {}
+                        if all(type(counts.get(k)) is int for k in ("input_tokens", "output_tokens")):
+                            run["outputs"] = {"usage_metadata": {
+                                "input_tokens": counts["input_tokens"],
+                                "output_tokens": counts["output_tokens"],
+                                "total_tokens": counts["input_tokens"] + counts["output_tokens"]}}
                 except Exception as exc:
                     kind = type(exc).__name__
                     LOG.warning("model=%s attempt=%d error=%s", model, attempts, kind)

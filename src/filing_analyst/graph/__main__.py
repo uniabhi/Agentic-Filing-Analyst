@@ -10,6 +10,7 @@ from filing_analyst.config import PROJECT_ROOT
 from filing_analyst.guardrails.middleware import safe_turn, validate_thread
 from filing_analyst.llm.gateway import Gateway
 from filing_analyst.llm.settings import Settings
+from filing_analyst.observability import request_trace
 from .workflow import build_graph
 
 
@@ -34,16 +35,17 @@ def main():
     except ValueError as error:
         parser.error(str(error))
     config = {"configurable": {"thread_id": args.thread}}
-    with SqliteSaver.from_conn_string(str(db)) as saver:
+    with SqliteSaver.from_conn_string(str(db)) as saver, request_trace("filing.graph") as trace:
         app = build_graph(gateway, saver)
         for update in app.stream({"question": args.question}, config, stream_mode="updates"):
             if args.stream:
                 for node in update:
                     print(node, file=sys.stderr, flush=True)
         state = app.get_state(config).values
-    print(json.dumps({key: state[key] for key in (
+    response = {key: state[key] for key in (
         "status", "message", "selected", "query", "reason", "router_usage", "attempts", "result", "notice"
-    )}, indent=2))
+    )}
+    print(json.dumps({"trace_id": trace.root["id"], **response}, indent=2))
     return int(state["status"] not in {"answered", "insufficient_evidence", "clarification",
                                        "partial", "compared"})
 

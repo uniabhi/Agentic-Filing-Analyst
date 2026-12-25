@@ -1,12 +1,14 @@
 """LangChain middleware hooks adapted to the custom synchronous StateGraph."""
 
 import re
+from contextvars import copy_context
 
 from langchain.agents.middleware import AgentMiddleware
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.runtime import Runtime
 
-from .budget import Budget, request_budget
+from filing_analyst.observability import request_trace
+from .budget import request_budget
 from .policy import Blocked, check_output, check_question, screen
 
 
@@ -56,24 +58,27 @@ class GuardedGraph:
 
     def invoke(self, turn, config=None, **kwargs):
         self._check_mode(kwargs)
-        with request_budget():
+        with request_trace("filing.graph"), request_budget():
             return self._graph.invoke(safe_turn(turn, config), config, **kwargs)
 
     def stream(self, turn, config=None, **kwargs):
         self._check_mode(kwargs)
-        safe = safe_turn(turn, config)
-        budget = Budget()
-        stream = self._graph.stream(safe, config, **kwargs)
+        def steps():
+            with request_trace("filing.graph"), request_budget():
+                yield from self._graph.stream(safe_turn(turn, config), config, **kwargs)
+
+        # Keep budgets and the active span isolated between successive yields.
+        context = copy_context()
+        stream = steps()
         try:
             while True:
-                with request_budget(budget):
-                    try:
-                        update = next(stream)
-                    except StopIteration:
-                        return
+                try:
+                    update = context.run(next, stream)
+                except StopIteration:
+                    return
                 yield update
         finally:
-            stream.close()
+            context.run(stream.close)
 
     @staticmethod
     def _check_mode(kwargs):

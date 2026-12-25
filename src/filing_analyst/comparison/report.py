@@ -5,6 +5,7 @@ import re
 from collections import Counter
 
 from filing_analyst.config import PROJECT_ROOT
+from filing_analyst.observability import span, traced
 from filing_analyst.guardrails.budget import request_budget
 from filing_analyst.guardrails.middleware import validate_input
 from filing_analyst.guardrails.policy import NOTICE
@@ -49,6 +50,7 @@ def unmatched(group, opposite, opposite_count):
     return {"status": status, "coverage": coverage, "reason": "absence_review"}
 
 
+@traced("filing.comparison")
 @request_budget(providers=30)
 def compare(ticker, start, end, gateway=None, *, limit=2, query="", root=ROOT):
     if query:
@@ -60,7 +62,9 @@ def compare(ticker, start, end, gateway=None, *, limit=2, query="", root=ROOT):
     older, newer = resolve(ticker, start), resolve(ticker, end)
     old, left = inventory(older)
     new, right = inventory(newer)
-    groups = align(left, right)
+    with span("alignment") as run:
+        groups = align(left, right)
+        run["outputs"] = {"candidate_pairs": len(left) * len(right), "groups": len(groups)}
     budget = {"limit": limit, "calls": 0, "tokens": 0}
     # A persistent failure at the front of the queue must not starve later pairs.
     previous = root / f"{older.ticker}-{start}-{end}.json"

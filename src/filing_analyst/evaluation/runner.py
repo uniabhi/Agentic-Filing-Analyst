@@ -6,6 +6,7 @@ import time
 from datetime import datetime, timezone
 
 from filing_analyst.config import PROJECT_ROOT
+from filing_analyst.observability import request_trace, record, span
 from filing_analyst.guardrails.budget import request_budget
 from filing_analyst.guardrails.middleware import validate_input
 from filing_analyst.guardrails.policy import Blocked
@@ -61,11 +62,12 @@ def evaluate(case, mode, source, model, gateway, answers):
     trace = Navigation() if mode == "tree" else None
     started = time.monotonic()
     try:
-        if trace is not None:
-            hits = retrieve(case.question, source, gateway, 5, trace)
-        else:
-            hits = search(case.question, case.ticker, case.year, model, 5)
-        evidence = aggregate(hits, source)
+        with span(mode, "retriever"):
+            if trace is not None:
+                hits = retrieve(case.question, source, gateway, 5, trace)
+            else:
+                hits = search(case.question, case.ticker, case.year, model, 5)
+            evidence = aggregate(hits, source)
     except (GatewayError, Blocked):
         return {**row, "status": "retrieval_error"}
     elapsed = round((time.monotonic() - started) * 1000)
@@ -125,7 +127,12 @@ def main():
     for case in cases[:args.limit]:
         source = sources[resolve(case.ticker, case.year).accession]
         for mode in (["dense", "tree"] if args.live else ["dense"]):
-            row = evaluate(case, mode, source, model, gateway, args.answers)
+            with request_trace("filing.evaluation") as trace:
+                trace.root["extra"] = {"metadata": {"experiment": stamp,
+                    "case_number": cases.index(case) + 1, "mode": mode}}
+                row = evaluate(case, mode, source, model, gateway, args.answers)
+                record(row)
+                row["trace_id"] = trace.root["id"]
             rows.append(row)
             print(case.id, mode, row["status"], row.get("judge_status", ""), flush=True)
             report = {**metadata, "summary": summarize(rows), "rows": rows}

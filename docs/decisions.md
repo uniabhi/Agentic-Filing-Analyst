@@ -97,3 +97,11 @@ One run per question and mode using Groq GPT-OSS-20B for navigation and generati
 - Compare the raw first five hits before merging. Evaluate context separately using the shared generator sentence menu. A different window of the same paragraph cannot earn credit unless it contains the labeled span. The dataset currently has a single anchor per fact, so alternative support may be undercounted.
 - Run the judge on completed factual answers inside the evaluation runner. Gemini receives each claim with its quote and a separate reference for correctness. A missing grade, inconsistent claim count or same-model fallback does not earn a score. This diagnostic does not change the online answer.
 - A two-question live trial used Groq GPT-OSS-20B and Gemini 3.1 Flash Lite. Gemini accepted both dense answers. The tree route abstained once. For dev01 it cited Alphabet FY2024 paragraph 0109, which lists tax exposures, and asserted that these could prevent cash repatriation. The judge marked the answer relevant but unsupported and incorrect. Paragraph 0040 explicitly mentions exchange controls. Retain this failure for review.
+
+## Phase 11 · Metadata-only tracing
+
+- Disable automatic tracing inside the request and build a tree of explicit spans. Keep stream iteration in a separate context so suspended streams do not share budgets or parent IDs with other requests.
+- The gateway records each attempt separately. Token totals cover successful calls that reported usage. Failures expose only a category. Graph node and root timings include child work, so summing them would double-count latency.
+- Store local JSON before optional synchronous batch export. Export latency is excluded from the root duration but can delay CLI completion. Tests disable export by default and exercise the client with mocks.
+- Use one trace per evaluation case and mode, linked to a timestamped experiment. Store numeric scores and public citation IDs. Keep generated text in the local evaluation report.
+- The live Alphabet FY2025 run produced eleven local spans. The default LangSmith endpoint returned HTTP 403 on batch upload and readback. After selecting the AWS US API endpoint for the AWS US workspace, a separate connection test verified upload and readback of both the root and its child. Cloud export remains opt-in.
