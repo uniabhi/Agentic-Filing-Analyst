@@ -10,6 +10,7 @@ Open the [Streamlit dashboard](#phase-15--streamlit-dashboard) for a local
 demo of side-by-side disclosures, source passages and research approvals.
 See the [offline checks](#phase-16--automated-testing-and-continuous-integration)
 to reproduce the test suite without API credentials.
+For an isolated local deployment, follow the [Docker Compose guide](#phase-17--docker-compose-deployment).
 
 ## Local setup
 
@@ -680,6 +681,92 @@ coverage and benchmark evidence spans. A missing local artifact can cause
 a skip. Review the reasons printed by `-rs`. CI explicitly deselects this
 group so its result is independent of local downloads.
 
+## Phase 17 · Docker Compose deployment
+
+Use Docker Desktop in Linux container mode on x86-64. Run the commands
+from the repository root. The multi-stage image uses Python 3.11, UV and
+the CPU version of PyTorch. Building it does not require local Python,
+a GPU or provider keys. The first build downloads the locked wheels.
+
+### First launch
+
+Copy `.env.example` to `.env` only if you have no existing configuration.
+Set `SEC_USER_AGENT` for SEC downloads. Preparation reuses the verified
+HTML cache at `data/raw/` and downloads missing filings. It parses Item 1A,
+loads the pinned MiniLM revision and builds four FAISS indexes. Allow network
+access for the first model download. Configure Groq and Google credentials
+for model-backed requests and Tavily for approved web research.
+
+```powershell
+docker compose --profile setup config --quiet
+docker compose build api
+docker compose run --rm prepare
+docker compose up -d --wait
+docker compose ps
+```
+
+Open the [container dashboard](http://127.0.0.1:18501) and select **Compare
+years** with zero new model reviews. The [API health check](http://127.0.0.1:18000/health)
+checks the process. The authenticated `/ready` check also inspects provider
+configuration and local indexes. It does not contact a model.
+
+### Start an already prepared deployment
+
+After restarting Docker Desktop, use `docker compose up -d --wait`.
+The named volumes retain the model and indexes. To test the mounted
+model and FAISS index directly, run a local semantic search.
+
+```powershell
+docker compose exec -T api python -m filing_analyst.retrieval.dense search MSFT 2025 "What are the risks of AI infrastructure?" -k 1
+```
+
+### Verify evidence and persistence
+
+Run the included smoke check. It creates one offline Microsoft FY2025–26
+comparison, verifies the filing references in both periods and downloads the
+Markdown report. Paste the printed run ID at the PowerShell prompt.
+
+```powershell
+docker compose exec -T api python scripts/docker_smoke.py
+$runId = Read-Host "Offline run ID"
+docker compose down
+docker compose up -d --wait
+docker compose exec -T api python scripts/docker_smoke.py --run-id $runId
+```
+
+Rechecking an existing ID does not queue another job. A partial result is
+expected when model reviews are disabled. To disable optional cloud tracing, set
+`$env:FILING_TRACE = "off"` before starting the stack.
+
+### Service boundaries and storage
+
+| Service | Responsibility | Writable storage |
+|---|---|---|
+| `prepare` | One-off SEC acquisition, parsing and CPU indexing | Host raw cache and named volumes for parsed data, indexes and models |
+| `api` | FastAPI, LangGraph, retrieval, approvals and reports | Named runtime volume for SQLite, reports and traces |
+| `ui` | Streamlit client with no provider credentials | No persistent data volume |
+
+The API mounts the parsed documents, indexes and model cache read-only.
+The UI shares the API network namespace and reaches it over loopback. Both
+host ports bind to 127.0.0.1. In single-user mode the UI can use protected
+endpoints. In the tested keyless deployment, the dashboard could read
+filings and the host received HTTP 403 on protected routes through the bridge.
+For direct host API access set `FILING_API_KEYS` to a private client key,
+recreate both containers and enter the key under **API access** in Streamlit
+and **Authorize** in [Swagger](http://127.0.0.1:18000/docs). Never use an
+LLM provider key for client access.
+
+Override `FILING_DOCKER_UI_PORT` and `FILING_DOCKER_API_PORT` in the shell
+if the defaults are occupied. Use `docker compose logs --tail 50 api ui` to
+inspect a failure. Avoid sharing expanded Compose configuration or container
+environment dumps because they can contain credentials.
+
+Use `docker compose down` to stop the deployment and retain the volumes.
+For a data refresh, stop the stack before rerunning preparation. After
+changing code or dependencies, rebuild the image before starting again.
+The Docker runtime history is separate from the native UV installation.
+This deployment is designed for a local demo. Do not expose it publicly.
+
 ## Problem Statement
 
 Corporate annual reports contain extensive risk disclosures that
@@ -766,7 +853,7 @@ initial implementation.
 - [x] FastAPI, Swagger UI, approval routes, queued runs and progress events
 - [x] Streamlit dashboard
 - [x] Offline automated tests, citation regressions and GitHub Actions workflow
-- [ ] Docker deployment
+- [x] Local CPU deployment with Docker Compose and persistent run history
 - [ ] Performance benchmarking
 
 ## Evaluation Metrics

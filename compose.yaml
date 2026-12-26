@@ -1,0 +1,86 @@
+name: agentic-filing-analyst
+
+x-runtime: &runtime
+  image: agentic-filing-analyst:local
+  pull_policy: never
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  prepare:
+    <<: *runtime
+    profiles: [setup]
+    environment:
+      SEC_USER_AGENT: ${SEC_USER_AGENT:-}
+    volumes:
+      - ./data/raw:/app/data/raw
+      - parsed:/app/data/parsed
+      - indexes:/app/data/indexes
+      - models:/app/models
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        python -m filing_analyst.ingestion.download
+        python -m filing_analyst.ingestion.parse
+        python -m filing_analyst.retrieval.dense build
+
+  api:
+    <<: *runtime
+    build: .
+    command: [python, -m, uvicorn, filing_analyst.api.main:app, --host, 0.0.0.0, --port, "8000", --no-proxy-headers]
+    ports:
+      - "127.0.0.1:${FILING_DOCKER_API_PORT:-18000}:8000"
+      - "127.0.0.1:${FILING_DOCKER_UI_PORT:-18501}:8501"
+    environment:
+      HF_HUB_OFFLINE: "1"
+      FILING_API_KEYS: ${FILING_API_KEYS:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      GENERATOR_MODEL: ${GENERATOR_MODEL:-}
+      ROUTER_MODEL: ${ROUTER_MODEL:-}
+      TOOL_MODEL: ${TOOL_MODEL:-}
+      JUDGE_MODEL: ${JUDGE_MODEL:-}
+      FALLBACK_MODEL: ${FALLBACK_MODEL:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-25}
+      FILING_TRACE: ${FILING_TRACE:-local}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-agentic-filing-analyst}
+      LANGSMITH_WORKSPACE_ID: ${LANGSMITH_WORKSPACE_ID:-}
+      LANGSMITH_ENDPOINT: ${LANGSMITH_ENDPOINT:-}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+    volumes:
+      - parsed:/app/data/parsed:ro
+      - indexes:/app/data/indexes:ro
+      - models:/app/models:ro
+      - runtime:/app/data/runtime
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 40s
+      retries: 5
+
+  ui:
+    <<: *runtime
+    # Retain FastAPI's loopback-only checks in keyless mode.
+    network_mode: service:api
+    depends_on:
+      api:
+        condition: service_healthy
+        restart: true
+    command: [streamlit, run, src/filing_analyst/ui/app.py, --server.address=0.0.0.0, --server.port=8501, --server.fileWatcherType=none]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+volumes:
+  parsed:
+  indexes:
+  models:
+  runtime:

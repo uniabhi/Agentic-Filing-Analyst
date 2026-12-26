@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!src/
+!src/filing_analyst/
+!src/filing_analyst/**/*.py
+!src/filing_analyst/ui/style.css
+!data/
+!data/filings.csv
+!benchmarks/
+!benchmarks/questions.jsonl
+!benchmarks/retrieval_pilot.json
+!.streamlit/
+!.streamlit/config.toml
+!scripts/
+!scripts/docker_smoke.py
