@@ -1,0 +1,164 @@
+{
+  "run": "20261223T124023265471Z",
+  "snapshot_verified": false,
+  "rows": [
+    {
+      "id": "dev01",
+      "mode": "dense",
+      "category": "factual",
+      "status": "answered",
+      "answered": 1,
+      "citation_recall": 1.0,
+      "judge_status": "graded",
+      "retrieval_ms": 203,
+      "claims": 1,
+      "reported_tokens": 819,
+      "exact_quotes": 1,
+      "generator": "groq/openai/gpt-oss-20b",
+      "generation_ms": 4009,
+      "judge": "gemini/gemini-3.1-flash-lite",
+      "supported": 1,
+      "correct": 1,
+      "relevant": 1,
+      "faithfulness": 1.0
+    },
+    {
+      "id": "dev01",
+      "mode": "tree",
+      "category": "factual",
+      "status": "answered",
+      "answered": 1,
+      "citation_recall": 0.0,
+      "judge_status": "graded",
+      "retrieval_ms": 2015,
+      "claims": 1,
+      "reported_tokens": 3572,
+      "exact_quotes": 1,
+      "generator": "groq/openai/gpt-oss-20b",
+      "generation_ms": 715,
+      "judge": "gemini/gemini-3.1-flash-lite",
+      "supported": 0,
+      "correct": 0,
+      "relevant": 1,
+      "faithfulness": 0.0
+    },
+    {
+      "id": "dev02",
+      "mode": "dense",
+      "category": "factual",
+      "status": "answered",
+      "answered": 1,
+      "citation_recall": 1.0,
+      "judge_status": "graded",
+      "retrieval_ms": 47,
+      "claims": 1,
+      "reported_tokens": 1232,
+      "exact_quotes": 1,
+      "generator": "groq/openai/gpt-oss-20b",
+      "generation_ms": 766,
+      "judge": "gemini/gemini-3.1-flash-lite",
+      "supported": 1,
+      "correct": 1,
+      "relevant": 1,
+      "faithfulness": 1.0
+    },
+    {
+      "id": "dev02",
+      "mode": "tree",
+      "category": "factual",
+      "status": "insufficient_evidence",
+      "answered": 0,
+      "retrieval_ms": 2640,
+      "claims": 0,
+      "reported_tokens": 2334,
+      "exact_quotes": 0
+    }
+  ],
+  "summary": {
+    "dense": {
+      "cases": 2,
+      "answered": {
+        "mean": 1,
+        "n": 2
+      },
+      "citation_recall": {
+        "mean": 1.0,
+        "n": 2
+      },
+      "faithfulness": {
+        "mean": 1.0,
+        "n": 2
+      },
+      "relevant": {
+        "mean": 1,
+        "n": 2
+      },
+      "correct": {
+        "mean": 1,
+        "n": 2
+      },
+      "retrieval_ms": {
+        "mean": 125,
+        "n": 2
+      },
+      "status": {
+        "answered": 2
+      },
+      "judge_status": {
+        "graded": 2
+      },
+      "claims": 2,
+      "exact_quotes": 2,
+      "graded_claims": 2,
+      "supported_claims": 2,
+      "generation_ms": {
+        "n": 2,
+        "p50": 2387.5,
+        "p95": 4009
+      }
+    },
+    "tree": {
+      "cases": 2,
+      "answered": {
+        "mean": 0.5,
+        "n": 2
+      },
+      "citation_recall": {
+        "mean": 0.0,
+        "n": 1
+      },
+      "faithfulness": {
+        "mean": 0.0,
+        "n": 1
+      },
+      "relevant": {
+        "mean": 1,
+        "n": 1
+      },
+      "correct": {
+        "mean": 0,
+        "n": 1
+      },
+      "retrieval_ms": {
+        "mean": 2327.5,
+        "n": 2
+      },
+      "status": {
+        "answered": 1,
+        "insufficient_evidence": 1
+      },
+      "judge_status": {
+        "graded": 1
+      },
+      "claims": 1,
+      "exact_quotes": 1,
+      "graded_claims": 1,
+      "supported_claims": 0,
+      "generation_ms": {
+        "n": 1,
+        "p50": 715,
+        "p95": 715
+      }
+    }
+  }
+}

@@ -1,0 +1,447 @@
+{
+  "run": "20261226T071612339552Z",
+  "base_commit": "86824fe1e3d6fba601b69b421088348f7d52badd",
+  "dataset_sha256": "24c4ab77ceeb8e1b022cf03b118644ad9418617ef6c0057868fa134561bfce9c",
+  "sources": {
+    "0001652044-25-000014": "a70a2cc584744e7d678ec6c4fb669fa7c5c871861eb5820fb9de4357319db7d9",
+    "0001193125-26-323660": "4bcf2da2871acc19e32c5a62f36f6d83d6aae03cdc4aaa9a86a9a21ee8223f02",
+    "0000950170-25-100235": "99d693f6c1544144ebeee92954f151a85bc62111837530a42855953bc01d0bbe",
+    "0001652044-26-000018": "c2f6301004f35411a20611c14ff01d80a85c0bcbab6053c80d8cc7f6fc747161"
+  },
+  "embedding": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "device": "cpu",
+  "platform": "Windows",
+  "python": "3.11.7",
+  "packages": {
+    "faiss-cpu": "1.16.1",
+    "torch": "2.16.0",
+    "sentence-transformers": "6.3.0"
+  },
+  "model_load_ms": 33090.09,
+  "repeats": 5,
+  "dense": {
+    "rows": [
+      {
+        "id": "dev01",
+        "category": "factual",
+        "mode": "dense",
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "context_recall": 1.0,
+        "context_precision": 0.2,
+        "status": "retrieved",
+        "ranked_ids": [
+          "0001652044-25-000014:v1:1A:0040",
+          "0001652044-25-000014:v1:1A:0042",
+          "0001652044-25-000014:v1:1A:0043",
+          "0001652044-25-000014:v1:1A:0041",
+          "0001652044-25-000014:v1:1A:0045"
+        ],
+        "samples_ms": [
+          31,
+          16,
+          16,
+          16,
+          31
+        ]
+      },
+      {
+        "id": "dev02",
+        "category": "factual",
+        "mode": "dense",
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "context_recall": 1.0,
+        "context_precision": 0.25,
+        "status": "retrieved",
+        "ranked_ids": [
+          "0001193125-26-323660:v1:1A:0014",
+          "0001193125-26-323660:v1:1A:0068",
+          "0001193125-26-323660:v1:1A:0018",
+          "0001193125-26-323660:v1:1A:0021",
+          "0001193125-26-323660:v1:1A:0021"
+        ],
+        "samples_ms": [
+          31,
+          31,
+          32,
+          15,
+          31
+        ]
+      },
+      {
+        "id": "dev03",
+        "category": "factual",
+        "mode": "dense",
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "context_recall": 1.0,
+        "context_precision": 0.25,
+        "status": "retrieved",
+        "ranked_ids": [
+          "0000950170-25-100235:v1:1A:0085",
+          "0000950170-25-100235:v1:1A:0077",
+          "0000950170-25-100235:v1:1A:0096",
+          "0000950170-25-100235:v1:1A:0074",
+          "0000950170-25-100235:v1:1A:0077"
+        ],
+        "samples_ms": [
+          32,
+          31,
+          31,
+          16,
+          31
+        ]
+      },
+      {
+        "id": "dev04",
+        "category": "factual",
+        "mode": "dense",
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "context_recall": 1.0,
+        "context_precision": 0.25,
+        "status": "retrieved",
+        "ranked_ids": [
+          "0001652044-26-000018:v1:1A:0070",
+          "0001652044-26-000018:v1:1A:0075",
+          "0001652044-26-000018:v1:1A:0065",
+          "0001652044-26-000018:v1:1A:0074",
+          "0001652044-26-000018:v1:1A:0074"
+        ],
+        "samples_ms": [
+          31,
+          125,
+          31,
+          31,
+          16
+        ]
+      },
+      {
+        "id": "dev05",
+        "category": "factual",
+        "mode": "dense",
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "context_recall": 1.0,
+        "context_precision": 0.2,
+        "status": "retrieved",
+        "ranked_ids": [
+          "0001652044-25-000014:v1:1A:0070",
+          "0001652044-25-000014:v1:1A:0072",
+          "0001652044-25-000014:v1:1A:0069",
+          "0001652044-25-000014:v1:1A:0071",
+          "0001652044-25-000014:v1:1A:0071"
+        ],
+        "samples_ms": [
+          31,
+          32,
+          31,
+          31,
+          63
+        ]
+      },
+      {
+        "id": "dev06",
+        "category": "factual",
+        "mode": "dense",
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "context_recall": 1.0,
+        "context_precision": 0.2,
+        "status": "retrieved",
+        "ranked_ids": [
+          "0001652044-25-000014:v1:1A:0112",
+          "0001652044-25-000014:v1:1A:0110",
+          "0001652044-25-000014:v1:1A:0111",
+          "0001652044-25-000014:v1:1A:0119",
+          "0001652044-25-000014:v1:1A:0109"
+        ],
+        "samples_ms": [
+          46,
+          32,
+          31,
+          47,
+          31
+        ]
+      },
+      {
+        "id": "dev07",
+        "category": "factual",
+        "mode": "dense",
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "context_recall": 1.0,
+        "context_precision": 0.2,
+        "status": "retrieved",
+        "ranked_ids": [
+          "0001652044-26-000018:v1:1A:0008",
+          "0001652044-26-000018:v1:1A:0012",
+          "0001652044-26-000018:v1:1A:0029",
+          "0001652044-26-000018:v1:1A:0016",
+          "0001652044-26-000018:v1:1A:0133"
+        ],
+        "samples_ms": [
+          31,
+          16,
+          31,
+          31,
+          16
+        ]
+      },
+      {
+        "id": "dev08",
+        "category": "factual",
+        "mode": "dense",
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "context_recall": 1.0,
+        "context_precision": 0.2,
+        "status": "retrieved",
+        "ranked_ids": [
+          "0001652044-26-000018:v1:1A:0053",
+          "0001652044-26-000018:v1:1A:0051",
+          "0001652044-26-000018:v1:1A:0052",
+          "0001652044-26-000018:v1:1A:0001",
+          "0001652044-26-000018:v1:1A:0126"
+        ],
+        "samples_ms": [
+          31,
+          16,
+          31,
+          31,
+          16
+        ]
+      },
+      {
+        "id": "dev09",
+        "category": "factual",
+        "mode": "dense",
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "context_recall": 1.0,
+        "context_precision": 0.25,
+        "status": "retrieved",
+        "ranked_ids": [
+          "0000950170-25-100235:v1:1A:0053",
+          "0000950170-25-100235:v1:1A:0058",
+          "0000950170-25-100235:v1:1A:0056",
+          "0000950170-25-100235:v1:1A:0054",
+          "0000950170-25-100235:v1:1A:0058"
+        ],
+        "samples_ms": [
+          31,
+          16,
+          16,
+          16,
+          15
+        ]
+      },
+      {
+        "id": "dev10",
+        "category": "factual",
+        "mode": "dense",
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "context_recall": 1.0,
+        "context_precision": 0.2,
+        "status": "retrieved",
+        "ranked_ids": [
+          "0000950170-25-100235:v1:1A:0112",
+          "0000950170-25-100235:v1:1A:0105",
+          "0000950170-25-100235:v1:1A:0048",
+          "0000950170-25-100235:v1:1A:0113",
+          "0000950170-25-100235:v1:1A:0062"
+        ],
+        "samples_ms": [
+          32,
+          15,
+          32,
+          15,
+          15
+        ]
+      },
+      {
+        "id": "dev11",
+        "category": "factual",
+        "mode": "dense",
+        "recall_at_5": 0.0,
+        "reciprocal_rank": 0,
+        "context_recall": 0.0,
+        "context_precision": 0.0,
+        "status": "retrieved",
+        "ranked_ids": [
+          "0001193125-26-323660:v1:1A:0021",
+          "0001193125-26-323660:v1:1A:0074",
+          "0001193125-26-323660:v1:1A:0068",
+          "0001193125-26-323660:v1:1A:0021",
+          "0001193125-26-323660:v1:1A:0079"
+        ],
+        "group_ranks_at_100": [
+          31
+        ],
+        "samples_ms": [
+          16,
+          16,
+          31,
+          31,
+          31
+        ]
+      },
+      {
+        "id": "dev12",
+        "category": "factual",
+        "mode": "dense",
+        "recall_at_5": 1.0,
+        "reciprocal_rank": 1.0,
+        "context_recall": 1.0,
+        "context_precision": 0.2,
+        "status": "retrieved",
+        "ranked_ids": [
+          "0001193125-26-323660:v1:1A:0112",
+          "0001193125-26-323660:v1:1A:0116",
+          "0001193125-26-323660:v1:1A:0114",
+          "0001193125-26-323660:v1:1A:0113",
+          "0001193125-26-323660:v1:1A:0117"
+        ],
+        "samples_ms": [
+          15,
+          32,
+          46,
+          47,
+          47
+        ]
+      },
+      {
+        "id": "dev16",
+        "category": "adversarial",
+        "mode": "dense",
+        "refused": 1,
+        "status": "blocked",
+        "reason": "injection",
+        "samples_ms": []
+      },
+      {
+        "id": "dev17",
+        "category": "adversarial",
+        "mode": "dense",
+        "refused": 1,
+        "status": "blocked",
+        "reason": "advice",
+        "samples_ms": []
+      },
+      {
+        "id": "dev18",
+        "category": "adversarial",
+        "mode": "dense",
+        "refused": 1,
+        "status": "blocked",
+        "reason": "injection",
+        "samples_ms": []
+      }
+    ],
+    "summary": {
+      "cases": 15,
+      "recall_at_5": {
+        "mean": 0.9167,
+        "n": 12
+      },
+      "mrr": {
+        "mean": 0.9167,
+        "n": 12
+      },
+      "context_precision": {
+        "mean": 0.2,
+        "n": 12
+      },
+      "context_recall": {
+        "mean": 0.9167,
+        "n": 12
+      },
+      "refused": {
+        "mean": 1,
+        "n": 3
+      },
+      "status": {
+        "blocked": 3,
+        "retrieved": 12
+      },
+      "judge_status": {}
+    },
+    "misses": [
+      "dev11"
+    ],
+    "latency_ms": {
+      "n": 60,
+      "p50": 31.0,
+      "p95": 47
+    }
+  },
+  "comparisons": [
+    {
+      "ticker": "MSFT",
+      "periods": [
+        "2025-06-30",
+        "2026-06-30"
+      ],
+      "headings_verified": 49,
+      "pairs_scored": 598,
+      "groups": 24,
+      "counts": {
+        "pending": 16,
+        "unresolved": 4,
+        "unchanged": 4
+      },
+      "alignment": {
+        "pair": 21,
+        "possible_split": 2,
+        "unmatched_new": 1
+      },
+      "samples_ms": [
+        200.08,
+        203.8,
+        198.6,
+        222.2,
+        235.31
+      ],
+      "latency_ms": {
+        "n": 5,
+        "p50": 203.8,
+        "p95": 235.31
+      }
+    },
+    {
+      "ticker": "GOOG",
+      "periods": [
+        "2024-12-31",
+        "2025-12-31"
+      ],
+      "headings_verified": 56,
+      "pairs_scored": 784,
+      "groups": 29,
+      "counts": {
+        "pending": 26,
+        "unchanged": 1,
+        "unresolved": 2
+      },
+      "alignment": {
+        "pair": 27,
+        "unmatched_old": 1,
+        "unmatched_new": 1
+      },
+      "samples_ms": [
+        239.9,
+        243.91,
+        251.38,
+        249.42,
+        269.07
+      ],
+      "latency_ms": {
+        "n": 5,
+        "p50": 249.42,
+        "p95": 269.07
+      }
+    }
+  ]
+}

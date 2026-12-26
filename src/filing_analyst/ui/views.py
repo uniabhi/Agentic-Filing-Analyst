@@ -289,3 +289,35 @@ def evaluate():
         st.dataframe([{"Case": r["id"], "Method": r["mode"], "Status": r["status"],
                        "Recall @ 5": r["recall_at_5"], "Latency (ms)": r.get("retrieval_ms")}
                       for r in data["rows"]], hide_index=True)
+
+    perf = pilot("performance")
+    dense = perf["dense"]
+    times = dense["latency_ms"]
+    st.subheader("Local performance")
+    st.caption(f"{perf['platform']} CPU · {times['n']} warm FAISS queries · "
+               f"{perf['repeats']} repeats per question · embedding, search and context assembly")
+    first, second, third = st.columns(3)
+    first.metric("Median retrieval", f"{times['p50']} ms")
+    second.metric("95th percentile", f"{times['p95']} ms")
+    third.metric("Model load", f"{perf['model_load_ms']/1000:.1f} s")
+    for row in dense["rows"]:
+        if ranks := row.get("group_ranks_at_100"):
+            display = ", ".join(str(rank or ">100") for rank in ranks)
+            st.caption(f"{row['id']} · Evidence ranks beyond the top-five test · {display}")
+    st.dataframe([{"Issuer": r["ticker"], "Headings verified": r["headings_verified"],
+                   "Groups": r["groups"], "Pending": r["counts"].get("pending", 0),
+                   "Unresolved": r["counts"].get("unresolved", 0),
+                   "Median (ms)": r["latency_ms"]["p50"], "p95 (ms)": r["latency_ms"]["p95"]}
+                  for r in perf["comparisons"]], hide_index=True)
+    st.caption("Offline comparisons check disclosure coverage. Matching accuracy still needs human labels.")
+
+    answers = pilot("answer_pilot")
+    st.subheader("Answer review")
+    st.caption("Saved run " + answers["run"] + " · An exact quote can still fail to support a claim.")
+    st.dataframe([{"Method": "FAISS" if mode == "dense" else "Tree navigation",
+                   "Factual answers": f"{sum(r.get('answered', 0) for r in answers['rows'] if r['mode'] == mode)}/{s['answered']['n']}",
+                   "Exact quotes": f"{s['exact_quotes']}/{s['claims']}",
+                   "Judge-supported claims": f"{s['supported_claims']}/{s['graded_claims']}"
+                   if s["graded_claims"] else "Ungraded"}
+                  for mode, s in answers["summary"].items()], hide_index=True)
+    st.caption("Independent model grades are provisional. Human calibration is pending.")

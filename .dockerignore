@@ -11,6 +11,8 @@
 !benchmarks/
 !benchmarks/questions.jsonl
 !benchmarks/retrieval_pilot.json
+!benchmarks/performance.json
+!benchmarks/answer_pilot.json
 !.streamlit/
 !.streamlit/config.toml
 !scripts/

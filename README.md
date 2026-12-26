@@ -4,7 +4,7 @@ An evidence-backed Agentic AI system for analyzing SEC 10-K annual
 filings, identifying changes in corporate risk disclosures, and
 generating structured research reports with verifiable citations.
 
-> Project Status: Under Development
+> Local portfolio demo · [Development benchmarks](docs/results.md) · Human evaluation pending
 
 Open the [Streamlit dashboard](#phase-15--streamlit-dashboard) for a local
 demo of side-by-side disclosures, source passages and research approvals.
@@ -767,6 +767,29 @@ changing code or dependencies, rebuild the image before starting again.
 The Docker runtime history is separate from the native UV installation.
 This deployment is designed for a local demo. Do not expose it publicly.
 
+## Phase 18 · Performance and answer evaluation
+
+FAISS retrieved the labeled evidence for **11 of 12** development questions.
+The offline comparison covered **105 risk headings** across four filings.
+See [results and failure analysis](docs/results.md) for the timing samples,
+the missed Microsoft passage and a claim that cited a real but insufficient quote.
+
+After parsing the filings, building the indexes and caching MiniLM, run the
+following from the repository root. No provider keys are required.
+
+```powershell
+uv run --offline --locked python -m filing_analyst.evaluation.benchmark --repeats 5
+uv run --offline --locked pytest -q tests/test_benchmark.py tests/test_evaluation.py tests/test_ui.py
+```
+
+Reports go to `data/runtime/evaluation/`. Add `--publish` to refresh the
+local [performance snapshot](benchmarks/performance.json) used by Streamlit.
+The flag writes a file in this checkout. It does not upload anything.
+Rebuild the Docker image to display changed snapshots in the container.
+
+For a **separate, optional live evaluation** with Groq and Gemini, see
+[answer evaluation instructions](docs/results.md#answer-evaluation).
+
 ## Problem Statement
 
 Corporate annual reports contain extensive risk disclosures that
@@ -777,11 +800,10 @@ This project aims to automate disclosure analysis using agentic
 workflows, retrieval-augmented generation, structured tool calling,
 and automated claim verification.
 
-## Planned Features
+## Features
 
 - Context-grounded question answering with source citations
 - Year-over-year risk disclosure comparison
-- Cross-company risk analysis
 - FAISS-based semantic retrieval
 - Hierarchical Vectorless RAG
 - Multi-agent deep research
@@ -794,7 +816,7 @@ and automated claim verification.
 - Agent tracing and observability
 - REST API and interactive dashboard
 
-## Planned Technology Stack
+## Technology Stack
 
 | Category | Technologies |
 |---|---|
@@ -809,7 +831,7 @@ and automated claim verification.
 | Vectorless Retrieval | Hierarchical Document Indexing |
 | Data Validation | Pydantic |
 | Memory and Persistence | SQLite |
-| Evaluation | LLM-as-a-Judge, RAGAS (optional) |
+| Evaluation | Evidence span metrics, citation validation, independent LLM judge |
 | Observability | LangSmith |
 | Backend | FastAPI |
 | Frontend | Streamlit |
@@ -854,20 +876,13 @@ initial implementation.
 - [x] Streamlit dashboard
 - [x] Offline automated tests, citation regressions and GitHub Actions workflow
 - [x] Local CPU deployment with Docker Compose and persistent run history
-- [ ] Performance benchmarking
+- [x] CPU retrieval and comparison benchmarks, saved answer audit and dashboard
 
 ## Evaluation Metrics
 
-- Retrieval Recall@5
-- Mean Reciprocal Rank (MRR)
-- Context Precision
-- Faithfulness
-- Answer Relevance
-- Citation Accuracy
-- Risk Classification F1 Score
-- Agent Routing Accuracy
-- Response Latency
-- Token Consumption
+The [development report](docs/results.md) covers retrieval, latency, comparison
+coverage and a small generation pilot. Risk classification F1, routing accuracy
+and human-supported claim rates require further labeling.
 
 The [retrieval pilot](benchmarks/retrieval_pilot.json) records 12 factual
 development questions with one labeled evidence group each.

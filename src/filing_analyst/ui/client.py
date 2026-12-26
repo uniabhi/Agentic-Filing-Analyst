@@ -60,6 +60,6 @@ def years(filings, ticker):
     return sorted([int(f["period_end"][:4]) for f in filings if f["ticker"] == ticker], reverse=True)
 
 
-def pilot():
+def pilot(name="retrieval_pilot"):
     import json
-    return json.loads((PROJECT_ROOT / "benchmarks" / "retrieval_pilot.json").read_bytes())
+    return json.loads((PROJECT_ROOT / "benchmarks" / (name + ".json")).read_bytes())

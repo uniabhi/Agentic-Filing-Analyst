@@ -103,6 +103,9 @@ def test_evaluation_available_without_server(monkeypatch):
     assert "private-error" not in ui.error[0].value
     click(ui, "Evaluation")
     assert len(ui.dataframe[0].value) == 24
+    assert len(ui.dataframe[1].value) == 2
+    assert "Judge-supported claims" in ui.dataframe[2].value
+    assert any(m.label == "Median retrieval" for m in ui.metric)
 
 
 def test_external_links_are_limited_to_known_hosts():
